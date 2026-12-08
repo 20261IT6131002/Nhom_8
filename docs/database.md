@@ -31,6 +31,11 @@ erDiagram
   Ràng buộc "thẻ phải cùng chủ với ghi chú" được kiểm ở tầng service/repository (MySQL không có FK chéo điều kiện).
 - **Tìm kiếm**: `FULLTEXT(title, content)` (InnoDB). Từ khoá ngắn hơn `innodb_ft_min_token_size` (mặc định 3) không
   được chỉ mục → ORG-04 phải có nhánh `LIKE` dự phòng.
+- **ORG-04**: từ khoá có token dài tối thiểu 3 ký tự được escape toán tử Boolean rồi truy vấn bằng
+  `MATCH(title, content) AGAINST (%s IN BOOLEAN MODE)` với hậu tố `*` để tìm tiền tố. Nếu FULLTEXT không trả kết quả
+  (thường do stop word) hoặc chỉ có token quá ngắn, repository thử lại bằng `LIKE` tham số hoá; `%`, `_`, `!` và
+  `\\` được escape để tìm ký tự nguyên văn. Thứ tự luôn ghim trước, sau đó độ liên quan khi có từ khoá rồi mới đến
+  trường sort đã chọn và `id` làm khoá ổn định.
 - **Mật khẩu**: chỉ lưu chuỗi băm PBKDF2 (có salt + số vòng lặp) trong `password_hash`.
 - **Migration**: file đánh số `NNN_*.sql`, chỉ thêm mới; bảng `schema_migrations` do migration runner (DB-04) tạo.
 

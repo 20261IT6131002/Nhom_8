@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from notes_app.exceptions import AuthenticationError
 from notes_app.models import Notebook, Tag
 from notes_app.ui.context import UIContext
 from notes_app.ui.events import EventBus, Events
@@ -121,3 +122,22 @@ def test_login_resets_sidebar_selection_and_shared_filters(sidebar_setup):
     assert ctx.filters.query.keyword is None
     assert ctx.filters.query.tag_ids == () and ctx.filters.query.notebook_id is None
     assert not ctx.filters.query.archived and not ctx.filters.query.trashed
+
+
+def test_sidebar_survives_unready_or_unauthenticated_services(sidebar_setup):
+    _root, sidebar, _ctx, notebooks, tags = sidebar_setup
+
+    def not_ready():
+        raise NotImplementedError("ORG-01")
+
+    def not_logged_in():
+        raise AuthenticationError("Chưa đăng nhập")
+
+    notebooks.list_notebooks = not_ready
+    tags.list_tags = not_logged_in
+
+    sidebar.refresh()
+
+    assert sidebar.tree.get_children("group:notebooks") == ()
+    assert sidebar.tree.get_children("group:tags") == ()
+    assert sidebar.tree.selection() == ("fixed:all",)

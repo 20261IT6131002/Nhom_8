@@ -5,7 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import colorchooser, messagebox, simpledialog, ttk
 
-from ...exceptions import NotesAppError, ValidationError
+from ...exceptions import AuthenticationError, NotesAppError, ValidationError
 from ..events import Events
 from ..sidebar_state import filter_changes_for_selection
 
@@ -77,36 +77,8 @@ class Sidebar(ttk.Frame):
 
         notebook_root = self.tree.insert("", "end", iid="group:notebooks", text="SỔ TAY", open=True)
         tag_root = self.tree.insert("", "end", iid="group:tags", text="THẺ", open=True)
-        try:
-            for notebook in self.ctx.services.notebooks.list_notebooks():
-                count = notebook.note_count if notebook.note_count is not None else 0
-                color_dot = "● " if notebook.color else ""
-                text = f"{color_dot}{notebook.name}  ({count})"
-                color_tag = f"notebook-color-{notebook.id}"
-                if notebook.color:
-                    self.tree.tag_configure(color_tag, foreground=notebook.color)
-                self.tree.insert(
-                    notebook_root,
-                    "end",
-                    iid=f"notebook:{notebook.id}",
-                    text=text,
-                    tags=(color_tag,) if notebook.color else (),
-                )
-            for tag in self.ctx.services.tags.list_tags():
-                count = tag.note_count if tag.note_count is not None else 0
-                color_dot = "● " if tag.color else ""
-                color_tag = f"tag-color-{tag.id}"
-                if tag.color:
-                    self.tree.tag_configure(color_tag, foreground=tag.color)
-                self.tree.insert(
-                    tag_root,
-                    "end",
-                    iid=f"tag:{tag.id}",
-                    text=f"{color_dot}#{tag.name}  ({count})",
-                    tags=(color_tag,) if tag.color else (),
-                )
-        except NotesAppError as exc:
-            self._show_error(exc)
+        self._populate_group(notebook_root, self.ctx.services.notebooks.list_notebooks, "notebook")
+        self._populate_group(tag_root, self.ctx.services.tags.list_tags, "tag")
 
         available = set(self.tree.get_children(fixed_root))
         available.update(self.tree.get_children(notebook_root))
@@ -119,6 +91,30 @@ class Sidebar(ttk.Frame):
             self.ctx.filters.update(**self._cleared_changes())
         self.tree.selection_set(self._selected_iids)
         self.match_all.set(self.ctx.filters.query.tag_match_all)
+
+    def _populate_group(self, parent_iid: str, loader, kind: str) -> None:
+        """Load notebooks or tags into the tree, ignoring unready or logged-out services."""
+        try:
+            items = loader()
+        except (NotImplementedError, AuthenticationError):
+            return
+        except NotesAppError as exc:
+            self._show_error(exc)
+            return
+        for item in items:
+            count = item.note_count if item.note_count is not None else 0
+            color_dot = "● " if item.color else ""
+            prefix = "#" if kind == "tag" else ""
+            color_tag = f"{kind}-color-{item.id}"
+            if item.color:
+                self.tree.tag_configure(color_tag, foreground=item.color)
+            self.tree.insert(
+                parent_iid,
+                "end",
+                iid=f"{kind}:{item.id}",
+                text=f"{color_dot}{prefix}{item.name}  ({count})",
+                tags=(color_tag,) if item.color else (),
+            )
 
     def _on_select(self, _event=None) -> None:
         selected = tuple(iid for iid in self.tree.selection() if not iid.startswith("group:"))
@@ -135,7 +131,8 @@ class Sidebar(ttk.Frame):
 
         iid = selected[0]
         self._selected_iids = (iid,)
-        self.tree.selection_set(iid)
+        if self.tree.selection() != (iid,):
+            self.tree.selection_set(iid)
         self.ctx.filters.update(**filter_changes_for_selection((iid,)))
 
     @staticmethod

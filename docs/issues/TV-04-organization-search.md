@@ -1,5 +1,6 @@
 ---
-title: [TV-04] Sổ tay, Thẻ & Tìm kiếm
+title: TV04 - Core API & Query Engine
+issue: 4
 labels: owner:tv-04, type:assignment
 milestone: Bài tập lớn
 ---
@@ -7,7 +8,7 @@ milestone: Bài tập lớn
 **Người phụ trách:** TV-04 · **Phạm vi:** Sổ tay, thẻ, sidebar, tìm kiếm toàn văn, lọc/sắp xếp, slide & demo.
 
 > Đây là **issue duy nhất của TV-04**. Mỗi *nhiệm vụ* bên dưới có mã riêng (vd. `ORG-01`) — mã này xuất hiện trong tên nhánh,
-> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **[HƯỚNG DẪN] Cách nhận công việc**.
+> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**.
 > Tiến độ của TV-04 = số ô đã tick / tổng số ô trong issue này (GitHub tự hiển thị).
 
 ## Danh sách nhiệm vụ

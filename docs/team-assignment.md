@@ -6,8 +6,7 @@
 
 ## 0. Cách tổ chức issue
 
-Chỉ có **6 issue**: 5 issue cho 5 thành viên (`[TV-01]` … `[TV-05]`, mỗi issue gồm các **nhiệm vụ** có mã như `DB-03`, `NOTE-02`)
-và 1 issue **[HƯỚNG DẪN] Cách nhận và làm việc với issue**. Các mốc M1–M4 là *kế hoạch theo tuần* ghi trong bảng dưới, không phải
+Chỉ có **6 issue**: 5 issue cho 5 thành viên (#1–#5 do Yuzsiu tạo: TV01 Database, TV02 Multi-View UI, TV03 Detail Page, TV04 Core API, TV05 Relation/Automation; nội dung mỗi issue là phần TV-01 … TV-05 gồm các **nhiệm vụ** có mã như `DB-03`, `NOTE-02`) và issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**. Các mốc M1–M4 là *kế hoạch theo tuần* ghi trong bảng dưới, không phải
 milestone GitHub (GitHub chỉ có một milestone "Bài tập lớn" để gắn hạn nộp). Lỗi phát sinh được báo bằng issue **Báo lỗi** riêng.
 
 ## 1. Vai trò

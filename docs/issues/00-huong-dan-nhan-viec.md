@@ -1,5 +1,6 @@
 ---
 title: [HƯỚNG DẪN] Cách nhận và làm việc với issue
+issue: 8
 labels: type:guide
 milestone: Bài tập lớn
 ---
@@ -10,19 +11,19 @@ Issue này là **hướng dẫn cho cả nhóm** (nên *ghim* lên đầu danh s
 
 | Issue | Mã thành viên | Nhãn |
 |---|---|---|
-| `[TV-01] Database & Hạ tầng` | TV-01 | `owner:tv-01` |
-| `[TV-02] Đăng nhập & Tài khoản` | TV-02 | `owner:tv-02` |
-| `[TV-03] Ghi chú cốt lõi` | TV-03 | `owner:tv-03` |
-| `[TV-04] Sổ tay, Thẻ & Tìm kiếm` | TV-04 | `owner:tv-04` |
-| `[TV-05] Vỏ ứng dụng & Tiện ích` | TV-05 | `owner:tv-05` |
+| #1 `TV01 - Database Architecture` | TV-01 | `owner:tv-01` |
+| #2 `TV02 - Multi-View UI Development` | TV-02 | `owner:tv-02` |
+| #3 `TV03 - Detail Page & Property Components` | TV-03 | `owner:tv-03` |
+| #4 `TV04 - Core API & Query Engine` | TV-04 | `owner:tv-04` |
+| #5 `TV05 - Relation, Graph & Automation Engine` | TV-05 | `owner:tv-05` |
 
 Trong mỗi issue có nhiều **nhiệm vụ**, mỗi nhiệm vụ có một **mã** (vd. `DB-03`, `NOTE-02`, `ORG-04`) và các ô `- [ ]` để tick.
 Mã nhiệm vụ cũng nằm trong mã nguồn: `grep -rn "NOTE-02" src` cho biết hàm nào thuộc nhiệm vụ đó.
 Tiến độ của bạn = số ô đã tick (GitHub hiện thanh tiến độ ở danh sách issue).
 
-> **Các issue chưa gán sẵn cho ai — mỗi người tự nhận issue của mình.** Nhóm thống nhất ai làm TV-0X nào (xem `docs/team-assignment.md`), sau đó người đó tự gán bản thân vào issue (mục 3, bước 1).
+> **Mỗi người tự nhận issue của mình.** Năm issue #1–#5 do Yuzsiu tạo nên đang gán sẵn cho Yuzsiu; nhóm thống nhất ai làm TV-0X nào (xem `docs/team-assignment.md`), người nhận việc thêm mình vào *Assignees* (mục 3, bước 1). Tiêu đề issue giữ nguyên, **phạm vi thực tế là phần TV-0X ghi trong nội dung issue**.
 >
-> Tìm issue: tab *Issues* → bộ lọc `label:owner:tv-0X`, hoặc tìm theo tiêu đề `[TV-0X]`. Khi đã tự gán, bộ lọc `assignee:@me` sẽ hiện issue của bạn.
+> Tìm issue: tab *Issues* → bộ lọc `label:owner:tv-0X`, hoặc mở trực tiếp #1–#5. Khi đã tự gán, bộ lọc `assignee:@me` sẽ hiện issue của bạn.
 
 ## 2. Chọn nhiệm vụ tiếp theo
 
@@ -33,7 +34,7 @@ Tiến độ của bạn = số ô đã tick (GitHub hiện thanh tiến độ �
 ## 3. Nhận nhiệm vụ — làm đúng các bước này
 
 1. **Tự nhận và báo nhận**:
-   - Lần đầu: mở issue `[TV-0X]` của bạn → cột bên phải, *Assignees* → **assign yourself**.
+   - Lần đầu: mở issue của bạn (#1–#5) → cột bên phải, *Assignees* → **assign yourself**.
    - Mỗi nhiệm vụ: viết một bình luận trong issue, ví dụ: `Nhận NOTE-03, dự kiến xong thứ Sáu.`
 2. **Cập nhật main**: `git switch feat/tv01-database-mysql && git pull` (hoặc nhánh chính mà nhóm đang dùng).
 3. **Tạo nhánh** theo mã nhiệm vụ: `git switch -c feat/note-03-note-list`

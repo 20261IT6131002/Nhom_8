@@ -1,5 +1,6 @@
 ---
-title: [TV-03] Ghi chú cốt lõi
+title: TV03 - Detail Page & Property Components
+issue: 3
 labels: owner:tv-03, type:assignment
 milestone: Bài tập lớn
 ---
@@ -7,7 +8,7 @@ milestone: Bài tập lớn
 **Người phụ trách:** TV-03 · **Phạm vi:** Tạo/sửa/xoá ghi chú, thùng rác, danh sách, soạn thảo, tự lưu & lịch sử phiên bản.
 
 > Đây là **issue duy nhất của TV-03**. Mỗi *nhiệm vụ* bên dưới có mã riêng (vd. `NOTE-01`) — mã này xuất hiện trong tên nhánh,
-> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **[HƯỚNG DẪN] Cách nhận công việc**.
+> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**.
 > Tiến độ của TV-03 = số ô đã tick / tổng số ô trong issue này (GitHub tự hiển thị).
 
 ## Danh sách nhiệm vụ

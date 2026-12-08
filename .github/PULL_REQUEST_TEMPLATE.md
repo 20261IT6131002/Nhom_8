@@ -1,5 +1,7 @@
 ## Liên kết issue
-Closes #
+Refs #<số issue của bạn>
+Nhiệm vụ: <MÃ, vd. NOTE-03>
+<!-- Không dùng `Closes`: issue chỉ đóng khi mọi nhiệm vụ trong đó đã xong -->
 
 ## Thay đổi
 <!-- Tóm tắt 2–4 gạch đầu dòng: làm gì và vì sao -->
@@ -8,7 +10,7 @@ Closes #
 <!-- Lệnh test / các bước bấm trên giao diện; ảnh chụp màn hình nếu có thay đổi UI -->
 
 ## Checklist (xem CONTRIBUTING.md §4)
-- [ ] Tất cả tiêu chí hoàn thành trong issue đã đạt
+- [ ] Tất cả tiêu chí hoàn thành của nhiệm vụ đã đạt
 - [ ] `ruff check .` và `pytest` xanh
 - [ ] Có unit test cho logic mới
 - [ ] Không đổi hợp đồng chung (models / chữ ký service / `Events` / schema) — hoặc đã báo nhóm

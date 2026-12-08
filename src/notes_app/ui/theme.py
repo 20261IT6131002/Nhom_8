@@ -1,4 +1,4 @@
-"""Bảng màu + áp dụng theme ttk — chủ sở hữu: TV-05 (issue APP-02)."""
+"""Bảng màu + áp dụng theme ttk — chủ sở hữu: TV-05 (nhiệm vụ APP-02)."""
 
 from __future__ import annotations
 

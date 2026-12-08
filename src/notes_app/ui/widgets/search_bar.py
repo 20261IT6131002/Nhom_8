@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-04 — issue ORG-04. Ô tìm kiếm (debounce ~300ms) + bộ lọc/sắp xếp nhanh.
+"""Chủ sở hữu: TV-04 — nhiệm vụ ORG-04. Ô tìm kiếm (debounce ~300ms) + bộ lọc/sắp xếp nhanh.
 
 Đổi bộ lọc bằng `ctx.filters.update(keyword=..., ...)` (tự phát FILTER_CHANGED).
 """

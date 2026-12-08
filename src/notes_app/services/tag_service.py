@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-04 — issue ORG-02."""
+"""Chủ sở hữu: TV-04 — nhiệm vụ ORG-02."""
 
 from __future__ import annotations
 

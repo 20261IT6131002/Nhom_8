@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-04 — issue ORG-03. Cây Sổ tay + Thẻ + mục Lưu trữ/Thùng rác.
+"""Chủ sở hữu: TV-04 — nhiệm vụ ORG-03. Cây Sổ tay + Thẻ + mục Lưu trữ/Thùng rác.
 
 Đổi bộ lọc bằng `ctx.filters.update(...)` (tự phát FILTER_CHANGED). Lắng nghe: NOTEBOOKS_CHANGED, TAGS_CHANGED.
 """

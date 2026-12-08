@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-05 — issue APP-02. Lưu cài đặt người dùng vào bảng `user_settings` (JSON)."""
+"""Chủ sở hữu: TV-05 — nhiệm vụ APP-02. Lưu cài đặt người dùng vào bảng `user_settings` (JSON)."""
 
 from __future__ import annotations
 

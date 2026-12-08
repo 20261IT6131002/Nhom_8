@@ -32,7 +32,7 @@ copy .env.example .env            # rồi sửa NOTES_DB_USER / NOTES_DB_PASSWOR
 # 3. Tạo CSDL (một lần, bằng tài khoản root)
 mysql -u root -p < sql/00_create_database.sql
 mysql -u root -p notes_app_db < sql/migrations/001_init.sql
-#   (sau issue DB-04 sẽ có lệnh tự chạy migration)
+#   (sau nhiệm vụ DB-04 sẽ có lệnh tự chạy migration)
 
 # 4. Chạy
 python main.py                    # hoặc: python -m notes_app  (sau pip install -e .)
@@ -61,7 +61,7 @@ pytest --cov                # độ phủ
 │   └── utils/         # security, validators, decorators
 ├── sql/               # 00_create_database.sql, migrations/, seed/
 ├── tests/             # unit/ và integration/
-├── docs/              # kiến trúc, CSDL, phân công, nội dung issues
+├── docs/              # kiến trúc, CSDL, phân công, nội dung 6 issue
 ├── scripts/           # create_issues.py (đăng issues lên GitHub)
 ├── database/          # ⚠ thiết kế CSDL "TaskFlow" có từ trước — KHÔNG thuộc dự án này, xem docs/team-assignment.md
 └── .github/           # CI, template issue/PR
@@ -70,4 +70,4 @@ pytest --cov                # độ phủ
 ## Trạng thái
 
 Khung xương đã dựng sẵn: ứng dụng mở được cửa sổ với các màn hình/khung chờ; mọi hàm nghiệp vụ còn là
-`NotImplementedError("<MÃ-ISSUE>")`. Tìm việc cần làm bằng `grep -rn "NotImplementedError\|TODO(" src`.
+`NotImplementedError("<MÃ-NHIỆM-VỤ>")`. Tìm việc cần làm bằng `grep -rn "NotImplementedError\|TODO(" src`.

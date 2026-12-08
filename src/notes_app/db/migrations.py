@@ -1,4 +1,4 @@
-"""Bộ chạy migration — chủ sở hữu: TV-01 (issue DB-04).
+"""Bộ chạy migration — chủ sở hữu: TV-01 (nhiệm vụ DB-04).
 
 Quy ước: các file `sql/migrations/NNN_ten.sql` được chạy tăng dần theo NNN, mỗi file đúng một lần;
 bảng `schema_migrations(version, description, applied_at)` ghi lại phiên bản đã áp dụng.

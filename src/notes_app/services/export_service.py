@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-05 — issue APP-03. Xuất/nhập ghi chú: JSON, Markdown, CSV."""
+"""Chủ sở hữu: TV-05 — nhiệm vụ APP-03. Xuất/nhập ghi chú: JSON, Markdown, CSV."""
 
 from __future__ import annotations
 

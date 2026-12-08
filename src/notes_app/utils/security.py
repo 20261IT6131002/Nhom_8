@@ -1,4 +1,4 @@
-"""Băm mật khẩu — chủ sở hữu: TV-02 (issue AUTH-02). Chỉ dùng thư viện chuẩn (hashlib, secrets, hmac).
+"""Băm mật khẩu — chủ sở hữu: TV-02 (nhiệm vụ AUTH-02). Chỉ dùng thư viện chuẩn (hashlib, secrets, hmac).
 
 Định dạng lưu trong `users.password_hash`:
     pbkdf2_sha256$<iterations>$<salt_base64>$<hash_base64>

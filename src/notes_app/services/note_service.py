@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-03 — issue NOTE-02 (lịch sử phiên bản: NOTE-05)."""
+"""Chủ sở hữu: TV-03 — nhiệm vụ NOTE-02 (lịch sử phiên bản: NOTE-05)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 -- Migration 001 — schema khởi tạo (bản nháp v0 do khung xương cung cấp).
--- Người phụ trách hoàn thiện: TV-01 (issue DB-01). Mọi thay đổi schema sau này
+-- Người phụ trách hoàn thiện: TV-01 (nhiệm vụ DB-01). Mọi thay đổi schema sau này
 -- phải thêm file migration mới (002_..., 003_...), KHÔNG sửa file đã merge.
 -- Yêu cầu: MySQL 8.0.17+.
 

@@ -1,0 +1,51 @@
+# Quy trình làm việc nhóm
+
+## 1. Nhận việc
+
+1. Chỉ làm issue được gán cho mình (nhãn `owner:tv-0X`). Mỗi issue có **mã** (vd. `NOTE-03`) xuất hiện trong tiêu đề,
+   trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tên nhánh.
+2. Đọc mục **Phụ thuộc** của issue; nếu issue phụ thuộc chưa xong, làm việc với **interface đã có sẵn trong khung**
+   (chữ ký hàm, dataclass) và dùng fake/mock để test.
+3. Chuyển issue sang *In progress* (Project board) khi bắt đầu, *In review* khi mở PR.
+
+## 2. Nhánh & commit
+
+- Nhánh chính: `main` (luôn chạy được, được bảo vệ). Tích hợp qua PR, **không push thẳng**.
+- Tên nhánh: `feat/<mã-issue-viết-thường>-<mô-tả-ngắn>`, vd. `feat/note-03-note-list`; sửa lỗi: `fix/...`; tài liệu: `docs/...`.
+- Commit theo [Conventional Commits](https://www.conventionalcommits.org/): `feat(note): thêm NoteRepository.insert`,
+  `fix(auth): ...`, `test(...)`, `docs(...)`, `refactor(...)`, `chore(...)`. Mỗi commit nhỏ, một ý.
+- Cập nhật từ `main` bằng `git rebase origin/main` (hoặc merge) **trước khi** mở PR, giải quyết xung đột ở nhánh của mình.
+
+## 3. Pull Request
+
+- Tiêu đề `[MÃ-ISSUE] mô tả`; mô tả có `Closes #<số issue>`.
+- Cần **ít nhất 1 người khác** review và CI xanh mới được merge (squash merge).
+- Mỗi PR chỉ chạm vào thư mục của issue mình. Muốn đổi **hợp đồng chung** (models, chữ ký service/repository,
+  tên sự kiện trong `ui/events.py`, schema) → mở issue/thảo luận trong nhóm, báo người dùng chúng trước khi merge.
+- Reviewer kiểm tra theo checklist trong template PR.
+
+## 4. Định nghĩa "Hoàn thành" (Definition of Done)
+
+Một issue chỉ đóng khi **tất cả** đều đúng:
+
+- [ ] Mọi tiêu chí trong issue được tick và đã tự chạy thử thủ công.
+- [ ] Có unit test cho logic mới (service/utils ≥ 80% dòng; repository có integration test nếu có MySQL).
+- [ ] `ruff check .` và `pytest` xanh trên máy và trên CI.
+- [ ] Có type hint + docstring cho hàm công khai; không còn `NotImplementedError`/`TODO(<mã>)` của chính issue đó.
+- [ ] Không commit secrets (`.env`), không `print` gỡ lỗi (dùng `logging`).
+- [ ] Đã viết/ cập nhật phần liên quan trong `docs/` (mục "Báo cáo" của issue nói rõ cần viết gì).
+
+## 5. Quy ước mã nguồn
+
+- Python 3.10+, `from __future__ import annotations`, type hint đầy đủ, `dataclass` cho dữ liệu.
+- **Phân tầng nghiêm ngặt**: UI → Service → Repository → DB. Không import ngược; `tkinter` chỉ xuất hiện trong `ui/`.
+- SQL luôn tham số hoá (`%s`), luôn lọc `user_id`. Không nối chuỗi từ dữ liệu người dùng.
+- Lỗi nghiệp vụ dùng lớp trong `notes_app/exceptions.py`; UI bắt `NotesAppError` và hiện thông báo tiếng Việt.
+- Tác vụ chậm (I/O DB lớn, xuất file) chạy ngoài luồng UI; cập nhật widget chỉ qua `widget.after(0, ...)`.
+- Giao diện, thông báo cho người dùng: **tiếng Việt**; tên biến/hàm/lớp, docstring kỹ thuật: tiếng Anh hoặc tiếng Việt đều được
+  nhưng thống nhất trong một file.
+
+## 6. Đăng issues lên GitHub
+
+Nội dung issue nằm ở `docs/issues/*.md`. Xem trước: `python scripts/create_issues.py` (không tạo gì),
+đăng thật: `python scripts/create_issues.py --apply` (cần `gh auth login`). Người chạy: trưởng nhóm, **một lần**.

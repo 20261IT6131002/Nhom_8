@@ -104,7 +104,7 @@ def test_delete_scopes_to_user_and_raises_when_missing(db, repo):
         repo.delete(8, 12)
 
     sql, params = db.execute.call_args.args
-    assert "DELETE FROM notebooks WHERE user_id = %s AND id = %s" == sql
+    assert sql == "DELETE FROM notebooks WHERE user_id = %s AND id = %s"
     assert params == (8, 12)
 
 

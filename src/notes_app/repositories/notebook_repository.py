@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from ..exceptions import NotFoundError
 from ..models import Notebook
 from .base import BaseRepository
-from ..exceptions import NotFoundError
 
 
 class NotebookRepository(BaseRepository):

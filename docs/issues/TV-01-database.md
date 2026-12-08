@@ -1,5 +1,6 @@
 ---
-title: [TV-01] Database & Hạ tầng
+title: TV01 - Database Architecture
+issue: 1
 labels: owner:tv-01, type:assignment
 milestone: Bài tập lớn
 ---
@@ -7,7 +8,7 @@ milestone: Bài tập lớn
 **Người phụ trách:** TV-01 · **Phạm vi:** Schema, kết nối MySQL, migration, CI, tích hợp & kiểm thử end-to-end.
 
 > Đây là **issue duy nhất của TV-01**. Mỗi *nhiệm vụ* bên dưới có mã riêng (vd. `DB-01`) — mã này xuất hiện trong tên nhánh,
-> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **[HƯỚNG DẪN] Cách nhận công việc**.
+> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**.
 > Tiến độ của TV-01 = số ô đã tick / tổng số ô trong issue này (GitHub tự hiển thị).
 
 ## Danh sách nhiệm vụ

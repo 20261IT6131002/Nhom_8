@@ -1,5 +1,6 @@
 ---
-title: [TV-02] Đăng nhập & Tài khoản
+title: TV02 - Multi-View UI Development
+issue: 2
 labels: owner:tv-02, type:assignment
 milestone: Bài tập lớn
 ---
@@ -7,7 +8,7 @@ milestone: Bài tập lớn
 **Người phụ trách:** TV-02 · **Phạm vi:** Người dùng, băm mật khẩu, màn hình đăng nhập/đăng ký, hồ sơ.
 
 > Đây là **issue duy nhất của TV-02**. Mỗi *nhiệm vụ* bên dưới có mã riêng (vd. `AUTH-01`) — mã này xuất hiện trong tên nhánh,
-> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **[HƯỚNG DẪN] Cách nhận công việc**.
+> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**.
 > Tiến độ của TV-02 = số ô đã tick / tổng số ô trong issue này (GitHub tự hiển thị).
 
 ## Danh sách nhiệm vụ

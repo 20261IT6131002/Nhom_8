@@ -1,5 +1,6 @@
 ---
-title: [TV-05] Vỏ ứng dụng & Tiện ích
+title: TV05 - Relation, Graph & Automation Engine
+issue: 5
 labels: owner:tv-05, type:assignment
 milestone: Bài tập lớn
 ---
@@ -7,7 +8,7 @@ milestone: Bài tập lớn
 **Người phụ trách:** TV-05 · **Phạm vi:** Cửa sổ chính, theme/cài đặt, xuất nhập, logging, công cụ test, báo cáo.
 
 > Đây là **issue duy nhất của TV-05**. Mỗi *nhiệm vụ* bên dưới có mã riêng (vd. `APP-01`) — mã này xuất hiện trong tên nhánh,
-> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **[HƯỚNG DẪN] Cách nhận công việc**.
+> trong `TODO(...)`/`NotImplementedError("...")` của mã nguồn và trong tiêu đề PR. Cách nhận và làm việc: xem issue **#8 [HƯỚNG DẪN] Cách nhận và làm việc với issue**.
 > Tiến độ của TV-05 = số ô đã tick / tổng số ô trong issue này (GitHub tự hiển thị).
 
 ## Danh sách nhiệm vụ

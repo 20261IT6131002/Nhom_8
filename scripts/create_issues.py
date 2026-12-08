@@ -7,7 +7,9 @@ Mặc định là **dry-run**: chỉ in những gì sẽ làm, KHÔNG gọi GitH
     python scripts/create_issues.py --apply --assign TV-01=user1 TV-02=user2 ...
 
 Chạy lại an toàn: issue đã có cùng tiêu đề (mọi trạng thái) sẽ bị bỏ qua; label/milestone đã có được giữ nguyên.
-Định dạng file issue: khối front matter `---` với các khoá `title`, `labels` (phân tách bằng dấu phẩy), `milestone`.
+Định dạng file issue: khối front matter `---` với các khoá `title`, `labels` (phân tách bằng dấu phẩy), `milestone`
+và tuỳ chọn `issue: <số>`. Có `issue` thì script **điền nội dung vào issue đã tồn tại** đó (ghi đè nội dung, thêm nhãn,
+đặt milestone); KHÔNG đổi tiêu đề và KHÔNG đổi người được gán. Không có `issue` thì tạo issue mới như trước.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ class IssueSpec:
     labels: list[str]
     milestone: str
     body: str
+    number: int | None = None
 
     @property
     def owner(self) -> str | None:
@@ -64,7 +67,8 @@ def parse_issue(path: Path) -> IssueSpec:
             raise ValueError(f"{path.name}: thiếu khoá '{key}'")
     labels = [x.strip() for x in meta["labels"].split(",") if x.strip()]
     body = match.group(2).strip() + f"\n\n---\n_Nguồn: `docs/issues/{path.name}`. Quy trình: xem `CONTRIBUTING.md`._\n"
-    return IssueSpec(path, meta["title"], labels, meta["milestone"], body)
+    number = int(meta["issue"]) if meta.get("issue") else None
+    return IssueSpec(path, meta["title"], labels, meta["milestone"], body, number)
 
 
 def load_issues() -> list[IssueSpec]:
@@ -111,7 +115,8 @@ def main() -> int:
         print(f"Cảnh báo: milestone chưa có mô tả trong script: {unknown}")
     for s in specs:
         who = assignees.get(s.owner or "", "-")
-        print(f"  [{s.milestone:<28}] {s.title}  (assignee: {who})")
+        action = f"cập nhật #{s.number}" if s.number else f"assignee: {who}"
+        print(f"  [{s.milestone:<28}] {s.title}  ({action})")
 
     if not args.apply:
         print("\nDry-run: chưa tạo gì. Thêm --apply để đăng thật.")
@@ -134,8 +139,16 @@ def main() -> int:
 
     listing = gh("issue", "list", "--state", "all", "--limit", "500", "--json", "title", *repo_args)
     existing = {i["title"] for i in json.loads(listing)}
-    created = skipped = 0
+    created = skipped = updated = 0
     for s in specs:
+        if s.number:
+            cmd = ["issue", "edit", str(s.number), "--body-file", "-", "--milestone", s.milestone, *repo_args]
+            for label in s.labels:
+                cmd += ["--add-label", label]
+            gh(*cmd, input_text=s.body)
+            updated += 1
+            print(f"  ~ cập nhật #{s.number}  {s.title}")
+            continue
         if s.title in existing:
             skipped += 1
             print(f"  = đã có: {s.title}")
@@ -148,7 +161,7 @@ def main() -> int:
         url = gh(*cmd, input_text=s.body).strip()
         created += 1
         print(f"  + {url}  {s.title}")
-    print(f"Xong: tạo {created}, bỏ qua {skipped}.")
+    print(f"Xong: tạo {created}, cập nhật {updated}, bỏ qua {skipped}.")
     return 0
 
 

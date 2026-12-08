@@ -8,7 +8,7 @@ Issue này là **hướng dẫn cho cả nhóm** (nên *ghim* lên đầu danh s
 
 ## 1. Mỗi người có đúng một issue
 
-| Issue | Người phụ trách | Nhãn |
+| Issue | Mã thành viên | Nhãn |
 |---|---|---|
 | `[TV-01] Database & Hạ tầng` | TV-01 | `owner:tv-01` |
 | `[TV-02] Đăng nhập & Tài khoản` | TV-02 | `owner:tv-02` |
@@ -20,7 +20,9 @@ Trong mỗi issue có nhiều **nhiệm vụ**, mỗi nhiệm vụ có một **m
 Mã nhiệm vụ cũng nằm trong mã nguồn: `grep -rn "NOTE-02" src` cho biết hàm nào thuộc nhiệm vụ đó.
 Tiến độ của bạn = số ô đã tick (GitHub hiện thanh tiến độ ở danh sách issue).
 
-> Tìm issue của mình: tab *Issues* → bộ lọc `assignee:@me`, hoặc `label:owner:tv-0X`.
+> **Các issue chưa gán sẵn cho ai — mỗi người tự nhận issue của mình.** Nhóm thống nhất ai làm TV-0X nào (xem `docs/team-assignment.md`), sau đó người đó tự gán bản thân vào issue (mục 3, bước 1).
+>
+> Tìm issue: tab *Issues* → bộ lọc `label:owner:tv-0X`, hoặc tìm theo tiêu đề `[TV-0X]`. Khi đã tự gán, bộ lọc `assignee:@me` sẽ hiện issue của bạn.
 
 ## 2. Chọn nhiệm vụ tiếp theo
 
@@ -30,7 +32,9 @@ Tiến độ của bạn = số ô đã tick (GitHub hiện thanh tiến độ �
 
 ## 3. Nhận nhiệm vụ — làm đúng các bước này
 
-1. **Báo nhận**: viết một bình luận trong issue của bạn, ví dụ: `Nhận NOTE-03, dự kiến xong thứ Sáu.`
+1. **Tự nhận và báo nhận**:
+   - Lần đầu: mở issue `[TV-0X]` của bạn → cột bên phải, *Assignees* → **assign yourself**.
+   - Mỗi nhiệm vụ: viết một bình luận trong issue, ví dụ: `Nhận NOTE-03, dự kiến xong thứ Sáu.`
 2. **Cập nhật main**: `git switch feat/tv01-database-mysql && git pull` (hoặc nhánh chính mà nhóm đang dùng).
 3. **Tạo nhánh** theo mã nhiệm vụ: `git switch -c feat/note-03-note-list`
    (sửa lỗi: `fix/...`, tài liệu: `docs/...`).

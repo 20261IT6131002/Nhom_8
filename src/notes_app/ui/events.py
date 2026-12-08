@@ -22,6 +22,7 @@ class Events:
 
     USER_LOGGED_IN = "user.logged_in"  # user: User
     USER_LOGGED_OUT = "user.logged_out"  # (không payload)
+    USER_UPDATED = "user.updated"  # user: User — hồ sơ vừa đổi (tên hiển thị/email), để thanh trạng thái cập nhật
     NOTE_SELECTED = "note.selected"  # note_id: int | None
     NOTE_CREATED = "note.created"  # note: Note
     NOTE_SAVED = "note.saved"  # note: Note

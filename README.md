@@ -52,19 +52,19 @@ pytest --cov                # độ phủ
 ```
 .
 ├── src/notes_app/
-│   ├── config.py, exceptions.py, logging_setup.py, bootstrap.py   # nền tảng + composition root
-│   ├── db/            # connection pool, transaction, migration runner      (TV-01)
-│   ├── models/        # dataclass: User, Note, Notebook, Tag, NoteQuery...  (hợp đồng dữ liệu)
-│   ├── repositories/  # SQL thuần theo từng bảng                           (TV-01..04)
-│   ├── services/      # quy tắc nghiệp vụ                                  (TV-02..05)
-│   ├── ui/            # app, view_manager, events, views/, widgets/        (TV-02..05)
-│   └── utils/         # security, validators, decorators
-├── sql/               # 00_create_database.sql, migrations/, seed/
-├── tests/             # unit/ và integration/
-├── docs/              # kiến trúc, CSDL, phân công, nội dung 6 issue
-├── scripts/           # create_issues.py (đăng issues lên GitHub)
-├── database/          # ⚠ thiết kế CSDL "TaskFlow" có từ trước — KHÔNG thuộc dự án này, xem docs/team-assignment.md
-└── .github/           # CI, template issue/PR
+│   ├── config.py, exceptions.py, logging_setup.py, bootstrap.py
+│   ├── db/
+│   ├── models/
+│   ├── repositories/
+│   ├── services/
+│   ├── ui/
+│   └── utils/
+├── sql/
+├── tests/
+├── docs/
+├── scripts/
+├── database/
+└── .github/
 ```
 
 ## Trạng thái

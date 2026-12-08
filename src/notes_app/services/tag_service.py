@@ -5,8 +5,8 @@ from __future__ import annotations
 from ..exceptions import DuplicateError, ValidationError
 from ..models import Tag
 from ..repositories import TagRepository
-from .session import SessionManager
 from ..utils.validators import validate_hex_color
+from .session import SessionManager
 
 
 class TagService:

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
 import re
 import tkinter as tk
+from datetime import date, datetime, time
 from tkinter import messagebox, ttk
 
 from ...models import SortField
 from ..events import Events
-
 
 _SORTS = {
     "Cập nhật": SortField.UPDATED_AT,

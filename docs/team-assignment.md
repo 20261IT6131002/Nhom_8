@@ -4,9 +4,15 @@
 > nhãn `owner:tv-0X` trên issue (hoặc dùng `--assign` khi đăng issue). Mốc thời gian tính theo **tuần**; trưởng nhóm
 > gắn ngày cụ thể vào milestone trên GitHub theo hạn nộp thực tế.
 
+## 0. Cách tổ chức issue
+
+Chỉ có **6 issue**: 5 issue cho 5 thành viên (`[TV-01]` … `[TV-05]`, mỗi issue gồm các **nhiệm vụ** có mã như `DB-03`, `NOTE-02`)
+và 1 issue **[HƯỚNG DẪN] Cách nhận và làm việc với issue**. Các mốc M1–M4 là *kế hoạch theo tuần* ghi trong bảng dưới, không phải
+milestone GitHub (GitHub chỉ có một milestone "Bài tập lớn" để gắn hạn nộp). Lỗi phát sinh được báo bằng issue **Báo lỗi** riêng.
+
 ## 1. Vai trò
 
-| Mã | Vai trò | Sở hữu thư mục | Issue |
+| Mã | Vai trò | Sở hữu thư mục | Nhiệm vụ (trong issue của người đó) |
 |---|---|---|---|
 | **TV-01** | Database & Infrastructure | `sql/`, `src/notes_app/db/`, `.github/workflows/`, `scripts/seed*` | DB-01…05, OPS-01 |
 | **TV-02** | Auth & Account | `utils/security.py`, `utils/validators.py`, `user_repository`, `auth_service`, `ui/views/login,register,profile` | AUTH-01…04, STR-02 |
@@ -18,7 +24,7 @@ Mỗi người có đủ "lát cắt dọc" (DB → service → UI) cho phần c
 
 ## 2. Lộ trình
 
-| Milestone | Thời gian | Mục tiêu | Issue |
+| Mốc | Thời gian | Mục tiêu | Nhiệm vụ |
 |---|---|---|---|
 | **M1 – Nền tảng** | Tuần 1 | Schema chốt, kết nối DB chạy, repository, vỏ ứng dụng, logging, công cụ test | DB-01, 03, 04, 05 · AUTH-01 · NOTE-01 · ORG-01 · APP-01, 04, 05 |
 | **M2 – Tính năng lõi** | Tuần 2–3 | Đăng nhập, soạn/xem ghi chú, sổ tay/thẻ, tìm kiếm, theme | DB-02 · AUTH-02, 03 · NOTE-02, 03, 04 · ORG-02, 03, 04 · APP-02 |
@@ -60,4 +66,4 @@ workspace quản lý công việc kiểu Notion với 15 bảng — **không li�
 **không sửa, không xoá** chúng; schema của ứng dụng này nằm ở `sql/`. Nhóm cần quyết định một trong hai:
 
 1. Dự án chính thức là **Ghi chú Cá nhân** → xoá hoặc chuyển `database/` sang `docs/archive/` ở một PR riêng.
-2. Dự án chính thức vẫn là **TaskFlow** → bỏ nhánh `chore/project-skeleton` này; khi đó cần một bộ issue khác.
+2. Dự án chính thức vẫn là **TaskFlow** → không dùng khung này (nhánh `chore/*` đã merge cần revert); khi đó cần một bộ issue khác.

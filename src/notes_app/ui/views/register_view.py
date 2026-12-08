@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-02 — issue AUTH-03."""
+"""Chủ sở hữu: TV-02 — nhiệm vụ AUTH-03."""
 
 from __future__ import annotations
 

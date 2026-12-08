@@ -1,4 +1,4 @@
-"""Hàm kiểm tra dữ liệu thuần (không I/O) — chủ sở hữu: TV-02 (issue AUTH-02).
+"""Hàm kiểm tra dữ liệu thuần (không I/O) — chủ sở hữu: TV-02 (nhiệm vụ AUTH-02).
 
 Mỗi hàm trả về giá trị đã chuẩn hoá hoặc ném `ValidationError(message, field=...)`.
 """

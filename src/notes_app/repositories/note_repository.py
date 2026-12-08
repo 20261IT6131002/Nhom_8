@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-03 — issue NOTE-01 (tìm kiếm FULLTEXT do TV-04 bổ sung ở ORG-04)."""
+"""Chủ sở hữu: TV-03 — nhiệm vụ NOTE-01 (tìm kiếm FULLTEXT do TV-04 bổ sung ở ORG-04)."""
 
 from __future__ import annotations
 

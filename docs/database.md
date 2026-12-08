@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu MySQL
 
-Schema khởi tạo: [`sql/migrations/001_init.sql`](../sql/migrations/001_init.sql) (bản nháp v0; TV-01 hoàn thiện ở issue **DB-01**).
+Schema khởi tạo: [`sql/migrations/001_init.sql`](../sql/migrations/001_init.sql) (bản nháp v0; TV-01 hoàn thiện ở nhiệm vụ **DB-01**).
 
 ```mermaid
 erDiagram

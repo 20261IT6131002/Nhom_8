@@ -1,4 +1,4 @@
-"""Cấu hình logging: console + file xoay vòng. Mở rộng/hoàn thiện trong issue APP-04."""
+"""Cấu hình logging: console + file xoay vòng. Mở rộng/hoàn thiện trong nhiệm vụ APP-04."""
 
 from __future__ import annotations
 

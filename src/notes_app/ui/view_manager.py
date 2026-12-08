@@ -1,4 +1,4 @@
-"""Điều hướng giữa các màn hình (view) — chủ sở hữu: TV-05 (issue APP-01)."""
+"""Điều hướng giữa các màn hình (view) — chủ sở hữu: TV-05 (nhiệm vụ APP-01)."""
 
 from __future__ import annotations
 

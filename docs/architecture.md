@@ -33,7 +33,7 @@ truyền fake repository vào service.
 
 ## 2. Các mẫu thiết kế / kỹ thuật Python nâng cao được áp dụng
 
-| Kỹ thuật | Ở đâu | Issue |
+| Kỹ thuật | Ở đâu | Nhiệm vụ |
 |---|---|---|
 | Repository pattern | `repositories/` | DB-04, *-01 |
 | Dependency Injection / Composition root | `bootstrap.py` | — |

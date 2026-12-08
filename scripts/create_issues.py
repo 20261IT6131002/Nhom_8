@@ -29,11 +29,7 @@ LABEL_COLORS = {
     "priority": "D93F0B",
 }
 MILESTONE_DESCRIPTIONS = {
-    "M1 - Nền tảng": "Tuần 1: schema, kết nối DB, repository, vỏ ứng dụng, logging, test tooling",
-    "M2 - Tính năng lõi": "Tuần 2–3: đăng nhập, ghi chú, sổ tay/thẻ, tìm kiếm, giao diện",
-    "M3 - Hoàn thiện & tích hợp": "Tuần 4: tự lưu/lịch sử, xuất nhập, hồ sơ, tích hợp & kiểm thử E2E",
-    "M4 - Báo cáo & bảo vệ": "Tuần 5: báo cáo, slide, demo",
-    "Stretch - Mở rộng": "Chỉ làm khi M1–M3 đã ổn định",
+    "Bài tập lớn": "Ứng dụng Ghi chú Cá nhân — gắn hạn nộp thực tế vào milestone này",
 }
 
 

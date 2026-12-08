@@ -1,4 +1,4 @@
-"""Truy cập MySQL — chủ sở hữu: TV-01 (issue DB-03).
+"""Truy cập MySQL — chủ sở hữu: TV-01 (nhiệm vụ DB-03).
 
 Đây là HỢP ĐỒNG (interface) để các thành viên khác viết repository song song.
 Phần thân sẽ được TV-01 hiện thực; chữ ký phương thức không được đổi nếu chưa báo nhóm.

@@ -1,4 +1,4 @@
-"""Chủ sở hữu: TV-02 — issue AUTH-02 (đổi mật khẩu/hồ sơ: AUTH-04)."""
+"""Chủ sở hữu: TV-02 — nhiệm vụ AUTH-02 (đổi mật khẩu/hồ sơ: AUTH-04)."""
 
 from __future__ import annotations
 

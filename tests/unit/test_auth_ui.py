@@ -1,5 +1,6 @@
 """AUTH-03/AUTH-04: chạy giao diện Tk thật với AuthService + repo giả (không cần MySQL, không cần DB)."""
 
+import gc
 import os
 import time
 import tkinter
@@ -52,7 +53,10 @@ def app(_tk_app):
     _tk_app.ctx.bus._handlers.clear()  # bỏ đăng ký của test trước
     _tk_app.views.reset()
     _tk_app.ctx.filters.reset()
-    return _tk_app
+    gc.collect()
+    yield _tk_app
+    _tk_app.views.reset()
+    gc.collect()
 
 
 def pump(app, condition, timeout=5.0):
@@ -68,6 +72,7 @@ def pump(app, condition, timeout=5.0):
 
 def register(app, username="an_nguyen", email="an@example.com", password="matkhau123", name="Nguyễn An"):
     view = app.views.show("register")
+    gc.collect()
     for key, value in (("username", username), ("email", email), ("display_name", name), ("password", password)):
         view.fields[key].var.set(value)
     view.fields["confirm"].var.set(password)
@@ -77,6 +82,7 @@ def register(app, username="an_nguyen", email="an@example.com", password="matkha
 
 def login(app, identifier="an_nguyen", password="matkhau123"):
     view = app.views.show("login")
+    gc.collect()
     view.identifier.var.set(identifier)
     view.password.var.set(password)
     view._submit()

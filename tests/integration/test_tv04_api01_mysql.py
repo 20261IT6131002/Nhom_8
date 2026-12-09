@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pytest
 
-from task_workspace.db import Database
 from task_workspace.exceptions import ValidationError
 from task_workspace.models import User
 from task_workspace.repositories import BlockRepository, DatabaseRepository, PageRepository, PropertyRepository
@@ -13,8 +12,8 @@ from task_workspace.utils.ids import new_id
 
 
 @pytest.mark.integration
-def test_database_page_block_crud_and_atomic_page_creation(test_db_config):
-    db = Database(test_db_config)
+def test_database_page_block_crud_and_atomic_page_creation(mysql_db):
+    db = mysql_db
     user_id, workspace_id = new_id(), new_id()
     databases = DatabaseRepository(db)
     properties = PropertyRepository(db)
@@ -52,14 +51,14 @@ def test_database_page_block_crud_and_atomic_page_creation(test_db_config):
                 page.__class__(new_id(), page.workspace_id, page.created_by, database_id=database_id, title="Rollback"),
                 {"not-a-property": {"text": "invalid"}},
             )
-        assert len(database_service.list_pages(database_id)) == 1
+        assert len(page_service.list_pages(database_id)) == 1
 
         page_service.delete_page(page.id)
-        assert database_service.list_pages(database_id) == []
+        assert page_service.list_pages(database_id) == []
     finally:
         with db.transaction() as cursor:
             if database_id:
-                cursor.execute("DELETE FROM databases WHERE id = %s", (database_id,))
+                cursor.execute("DELETE FROM `databases` WHERE id = %s", (database_id,))
             cursor.execute("DELETE FROM workspaces WHERE id = %s", (workspace_id,))
             cursor.execute("DELETE FROM users WHERE id = %s", (user_id,))
         db.close()

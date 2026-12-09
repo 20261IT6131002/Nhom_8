@@ -1,0 +1,99 @@
+"""Phiên làm việc GIẢ: nối `ViewCallbacks` vào dữ liệu Mock Props để ứng dụng chạy được khi chưa có Backend.
+
+Chỉ xử lý những gì liên quan tới khung màn hình (VIEW-01): chọn Database, chọn/tạo/đổi tên/sắp xếp View, chọn trục Date.
+Khi API-03 xong, `app.py` thay lớp này bằng callback gọi service thật (`ViewService`, `QueryEngine`);
+các View không đổi.
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from typing import Any
+
+from ..utils.ids import new_id
+from .callbacks import ViewCallbacks
+from .events import EventBus, Events
+from .mock_props import MOCK_DATABASES, MOCK_PROPS_BY_DATABASE, ViewProps
+
+
+class MockSession:
+    def __init__(self, bus: EventBus, on_render: Callable[[ViewProps], None] | None = None) -> None:
+        self.bus = bus
+        self.on_render: Callable[[ViewProps], None] = on_render or (lambda _props: None)
+        self.databases = [dict(d) for d in MOCK_DATABASES]
+        self._props: dict[str, ViewProps] = {k: copy.deepcopy(v) for k, v in MOCK_PROPS_BY_DATABASE.items()}
+        self.database_id = self.databases[0]["id"]
+        self.callbacks = ViewCallbacks(
+            on_view_select=self.select_view,
+            on_view_create=self.create_view,
+            on_view_rename=self.rename_view,
+            on_view_reorder=self.reorder_views,
+            on_date_property_pick=self.pick_date_property,
+            on_open_filter=lambda: self._todo("Filter (CMP-04)"),
+            on_open_sort=lambda: self._todo("Sort (CMP-04)"),
+            on_open_group=lambda: self._todo("Group (CMP-04)"),
+            on_open_properties=lambda: self._todo("Properties (CMP-03)"),
+            on_page_create=lambda _initial: self._todo("Tạo bản ghi (API-01)"),
+        )
+
+    @property
+    def props(self) -> ViewProps:
+        return self._props[self.database_id]
+
+    def _render(self) -> None:
+        self.on_render(self.props)
+
+    def _todo(self, what: str) -> None:
+        self.bus.publish(Events.STATUS_MESSAGE, text=f"{what}: chưa nối Backend (đang dùng Mock Props).")
+
+    def _view(self, view_id: str) -> dict[str, Any] | None:
+        return next((v for v in self.props["views"] if v["id"] == view_id), None)
+
+    # ----- Database -----
+    def select_database(self, database_id: str) -> None:
+        if database_id in self._props:
+            self.database_id = database_id
+            self._render()
+
+    # ----- View -----
+    def select_view(self, view_id: str) -> None:
+        view = self._view(view_id)
+        if view is None:
+            return
+        self.props["view"] = dict(view)
+        self.bus.publish(Events.VIEW_CHANGED, database_id=self.database_id, view_id=view_id)
+        self._render()
+
+    def create_view(self, name: str, layout_type: str) -> None:
+        view = {"id": new_id(), "name": name, "layout_type": layout_type, "view_config": {}}
+        self.props["views"].append(view)
+        self.select_view(view["id"])
+
+    def rename_view(self, view_id: str, name: str) -> None:
+        view = self._view(view_id)
+        if view is not None:
+            view["name"] = name
+            if self.props["view"]["id"] == view_id:
+                self.props["view"]["name"] = name
+            self._render()
+
+    def reorder_views(self, ordered_ids: list[str]) -> None:
+        by_id = {v["id"]: v for v in self.props["views"]}
+        if set(ordered_ids) == set(by_id):
+            self.props["views"] = [by_id[i] for i in ordered_ids]
+        self._render()
+
+    def pick_date_property(self, property_id: str) -> None:
+        """Chọn trục Date cho View hiện tại; `""` = chưa có cột Date → tạo mới (việc thật của API-03)."""
+        props = self.props
+        if not property_id:
+            property_id = new_id()
+            props["properties"].append(
+                {"id": property_id, "name": "Ngày", "type": "date", "config": {}, "position": len(props["properties"])}
+            )
+        view = self._view(props["view"]["id"])
+        if view is not None:
+            view.setdefault("view_config", {})["date_property_id"] = property_id
+            props["view"] = dict(view)
+        self._render()

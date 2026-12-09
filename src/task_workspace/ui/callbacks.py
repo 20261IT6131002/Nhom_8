@@ -37,7 +37,8 @@ class ViewCallbacks:
     on_card_drop: Callable[[str, Any, str | None], None] = _noop  # (page_id, new_group_key, before_page_id)
     # --- Timeline / Calendar (VIEW-04) ---
     on_date_range_resize: Callable[[str, str | None, str | None], None] = _noop  # (page_id, start_iso, end_iso)
-    on_date_property_pick: Callable[[str], None] = _noop  # (property_id) chọn trục thời gian
+    # (property_id) chọn trục thời gian; "" = Database chưa có cột Date → Backend tự tạo (UC-02.1 E1, API-03)
+    on_date_property_pick: Callable[[str], None] = _noop
     # --- Sub-items / Dependencies (VIEW-06) ---
     on_subitem_toggle: Callable[[str, bool], None] = _noop  # (page_id, expanded)
     on_subitem_create: Callable[[str], None] = _noop  # (parent_page_id)

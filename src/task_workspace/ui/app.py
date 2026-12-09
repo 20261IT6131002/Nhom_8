@@ -14,8 +14,8 @@ from .. import __version__
 from ..bootstrap import Container
 from ..exceptions import TaskWorkspaceError
 from .context import UIContext
-from .events import EventBus
-from .mock_props import MOCK_VIEW_PROPS
+from .events import EventBus, Events
+from .mock_session import MockSession
 from .theme import apply_theme
 from .views.database_screen import DatabaseScreen
 
@@ -33,16 +33,40 @@ class TaskWorkspaceApp(tk.Tk):
 
         self.ctx = UIContext(services=services, bus=EventBus())
 
+        self.session = MockSession(self.ctx.bus)
         panes = ttk.PanedWindow(self, orient="horizontal")
+        self.status = ttk.Label(self, text="", style="Muted.TLabel", anchor="w", padding=(8, 2))
+        self.status.pack(side="bottom", fill="x")
         panes.pack(fill="both", expand=True)
-        # TODO(VIEW-01): danh sách Database + nút tạo mới
+
         self.sidebar = ttk.Frame(panes, style="Panel.TFrame", padding=12)
         ttk.Label(self.sidebar, text="Databases", font=("Segoe UI", 11, "bold"), style="Panel.TLabel").pack(anchor="w")
-        self.screen = DatabaseScreen(panes)
+        self.database_list = tk.Listbox(self.sidebar, activestyle="none", exportselection=False, borderwidth=0)
+        for database in self.session.databases:
+            self.database_list.insert("end", database["name"])
+        self.database_list.selection_set(0)
+        self.database_list.pack(fill="both", expand=True, pady=(8, 0))
+        self.database_list.bind("<<ListboxSelect>>", self._on_database_clicked)
+
+        self.screen = DatabaseScreen(panes, self.session.callbacks)
         panes.add(self.sidebar, weight=1)
         panes.add(self.screen, weight=5)
 
-        self.screen.render(MOCK_VIEW_PROPS)
+        self.session.on_render = self.screen.render
+        self.ctx.bus.subscribe(Events.DATABASE_SELECTED, self._on_database_selected)
+        self.ctx.bus.subscribe(Events.STATUS_MESSAGE, self._on_status_message)
+        self.screen.render(self.session.props)
+
+    def _on_database_clicked(self, _event: object = None) -> None:
+        selection = self.database_list.curselection()
+        if selection:
+            self.ctx.bus.publish(Events.DATABASE_SELECTED, database_id=self.session.databases[selection[0]]["id"])
+
+    def _on_database_selected(self, database_id: str) -> None:
+        self.session.select_database(database_id)
+
+    def _on_status_message(self, text: str) -> None:
+        self.status.configure(text=text)
 
     def start(self) -> None:
         self.mainloop()

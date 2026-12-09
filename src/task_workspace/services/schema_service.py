@@ -11,7 +11,6 @@ from ..utils.ids import new_id
 from ..utils.property_values import property_slug
 from .session import SessionManager
 
-
 _STATUS_GROUPS = ("todo", "in_progress", "complete")
 
 

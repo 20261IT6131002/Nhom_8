@@ -22,7 +22,7 @@ class PageRepository(BaseRepository):
 
     def database_context(self, database_id: str) -> dict[str, Any]:
         row = self._run(lambda: self._db.fetch_one(
-            "SELECT id, workspace_id FROM databases WHERE id = %s AND is_deleted = 0", (database_id,)
+            "SELECT id, workspace_id FROM `databases` WHERE id = %s AND is_deleted = 0", (database_id,)
         ))
         if not row:
             raise NotFoundError("Không tìm thấy Database.")
@@ -193,7 +193,9 @@ class PageRepository(BaseRepository):
             raise NotFoundError("Không tìm thấy Task hoặc thuộc tính.")
         return row
 
-    def set_property_value(self, page_id: str, property_id: str, raw_value: dict[str, Any]) -> tuple[dict | None, dict, str, str]:
+    def set_property_value(
+        self, page_id: str, property_id: str, raw_value: dict[str, Any]
+    ) -> tuple[dict | None, dict, str, str]:
         """Upsert a normalized property value and return old/new values and scope."""
         def operation() -> tuple[dict | None, dict, str, str]:
             with self._db.transaction() as cursor:
@@ -254,7 +256,8 @@ class PageRepository(BaseRepository):
         cursor.execute(
             "INSERT INTO property_values (id, page_id, property_id, value_json, val_date_start, val_date_end) "
             "VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE "
-            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), val_date_end = VALUES(val_date_end)",
+            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), "
+            "val_date_end = VALUES(val_date_end)",
             (new_id(), page_id, property_id, json.dumps(value, ensure_ascii=False, separators=(",", ":")), start, end),
         )
 

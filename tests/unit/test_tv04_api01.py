@@ -400,7 +400,7 @@ def test_block_and_page_repository_methods():
         def fetch_one(self, sql: str, params=None):
             if "FROM page_blocks WHERE id" in sql:
                 return next((r for r in self.rows if r["id"] == params[0]), None)
-            if "FROM databases WHERE id" in sql:
+            if "FROM `databases` WHERE id" in sql:
                 return {"id": params[0], "workspace_id": "ws"}
             if "FROM pages WHERE id" in sql:
                 return {

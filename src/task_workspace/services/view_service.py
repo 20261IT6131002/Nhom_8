@@ -1,9 +1,15 @@
-"""Cấu hình Database Views và Linked View — chủ sở hữu: TV-04 (API-03, UC-02.1, UC-02.2)."""
+"""Validation and application logic for Database Views and Linked Views (API-03)."""
 
 from __future__ import annotations
 
-from ..models import DatabaseView, LayoutType
-from ..repositories import DatabaseRepository, PropertyRepository, ViewRepository
+from typing import Any
+
+from ..exceptions import FilterError, NotFoundError, ValidationError
+from ..models import (
+    DatabaseView, FilterGroup, LayoutType, PropertyDefinition, PropertyType,
+)
+from ..repositories import DatabaseRepository, PageRepository, PropertyRepository, ViewRepository
+from ..utils.ids import new_id
 from .session import SessionManager
 
 
@@ -14,32 +20,152 @@ class ViewService:
         databases: DatabaseRepository,
         properties: PropertyRepository,
         session: SessionManager,
+        pages: PageRepository | None = None,
     ) -> None:
         self._views, self._databases, self._properties, self._session = views, databases, properties, session
+        self._pages = pages
 
     def list_views(self, database_id: str) -> list[DatabaseView]:
-        raise NotImplementedError("API-03")
+        if self._databases.get(database_id) is None:
+            raise NotFoundError("Không tìm thấy Database.")
+        return self._views.list_by_database(database_id)
 
     def create_view(self, database_id: str, name: str, layout: LayoutType) -> DatabaseView:
-        """Timeline/Calendar khi Database chưa có cột Date → tự tạo cột Date làm trục (UC-02.1 E1)."""
-        raise NotImplementedError("API-03")
+        database = self._databases.get(database_id)
+        if database is None:
+            raise NotFoundError("Không tìm thấy Database.")
+        name = self._name(name)
+        layout_value = self._layout(layout)
+        user = self._session.require_user()
+        properties = self._properties.list_definitions(database_id)
+        config: dict[str, Any] = {}
+        date_property = next((prop for prop in properties if prop.type == PropertyType.DATE.value), None)
+        if layout_value in {LayoutType.TIMELINE.value, LayoutType.CALENDAR.value}:
+            if date_property is None:
+                used_slugs = {prop.slug for prop in properties}
+                slug = "date"
+                suffix = 2
+                while slug in used_slugs:
+                    slug = f"date_{suffix}"
+                    suffix += 1
+                date_property = PropertyDefinition(
+                    id=new_id(), database_id=database_id, name="Date", slug=slug, type="date",
+                    position=len(properties), config={"include_time": False, "allow_end_date": True},
+                )
+                config["date_property_id"] = date_property.id
+                view = DatabaseView(
+                    id=new_id(), database_id=database_id, name=name, created_by=user.id,
+                    layout_type=layout_value, view_config=config,
+                )
+                return self._views.insert_with_date_property(view, date_property)
+            config["date_property_id"] = date_property.id
+        view = DatabaseView(
+            id=new_id(), database_id=database_id, name=name, created_by=user.id,
+            layout_type=layout_value, view_config=config,
+        )
+        return self._views.insert(view)
 
-    def update_view_config(self, view_id: str, **changes) -> DatabaseView:
-        """Cập nhật layout, properties visibility, filter/sort/group/aggregate. Với Linked View chỉ sửa chính nó."""
-        raise NotImplementedError("API-03")
+    def update_view_config(self, view_id: str, **changes: Any) -> DatabaseView:
+        current = self._views.get(view_id)
+        if current is None:
+            raise NotFoundError("Không tìm thấy View.")
+        allowed = {"name", "layout_type", "view_config", "filter_config", "sort_config", "group_config", "aggregate_config"}
+        unknown = set(changes) - allowed
+        if unknown:
+            raise ValidationError(f"Trường cấu hình không hỗ trợ: {', '.join(sorted(unknown))}.")
+        if "name" in changes:
+            changes["name"] = self._name(changes["name"])
+        if "layout_type" in changes:
+            changes["layout_type"] = self._layout(changes["layout_type"])
+        props = {prop.id: prop for prop in self._properties.list_definitions(current.database_id)}
+        if "filter_config" in changes:
+            try:
+                tree = FilterGroup.from_json(changes["filter_config"])
+            except (TypeError, ValueError, KeyError) as error:
+                raise FilterError("filter_config không phải FilterGroup hợp lệ.") from error
+            self._validate_filter(tree, props)
+            changes["filter_config"] = tree.to_json()
+        if "sort_config" in changes:
+            sorts = changes["sort_config"]
+            if not isinstance(sorts, list):
+                raise ValidationError("sort_config phải là danh sách.", "sort_config")
+            for rule in sorts:
+                if not isinstance(rule, dict) or rule.get("property_id") not in props:
+                    raise ValidationError("Sort tham chiếu thuộc tính không tồn tại.", "sort_config")
+                if rule.get("direction", "asc") not in {"asc", "desc"}:
+                    raise ValidationError("Sort direction chỉ nhận asc hoặc desc.", "sort_config")
+        if "group_config" in changes and changes["group_config"] is not None:
+            group = changes["group_config"]
+            if not isinstance(group, dict) or group.get("property_id") not in props:
+                raise ValidationError("Group tham chiếu thuộc tính không tồn tại.", "group_config")
+        if "aggregate_config" in changes and changes["aggregate_config"] is not None:
+            aggregate = changes["aggregate_config"]
+            if not isinstance(aggregate, dict) or any(pid not in props for pid in aggregate):
+                raise ValidationError("Aggregate tham chiếu thuộc tính không tồn tại.", "aggregate_config")
+        for key in ("view_config", "filter_config", "sort_config", "group_config", "aggregate_config"):
+            if key in changes and not isinstance(changes[key], (dict, list)) and changes[key] is not None:
+                raise ValidationError(f"{key} phải là JSON object hoặc danh sách.", key)
+        return self._views.update(view_id, **changes)
 
     def reorder_views(self, database_id: str, ordered_view_ids: list[str]) -> None:
-        raise NotImplementedError("API-03")
+        views = self.list_views(database_id)
+        allowed = {view.id for view in views}
+        if len(ordered_view_ids) != len(allowed) or set(ordered_view_ids) != allowed:
+            raise ValidationError("Cần truyền đủ ID View thuộc Database theo thứ tự mới.", "view_ids")
+        self._views.reorder(ordered_view_ids)
 
     def delete_view(self, view_id: str) -> None:
-        raise NotImplementedError("API-03")
+        view = self._views.get(view_id)
+        if view is None:
+            raise NotFoundError("Không tìm thấy View.")
+        self._views.delete(view_id)
 
     def create_linked_view(
         self, host_page_id: str, source_database_id: str, name: str, layout: LayoutType
     ) -> DatabaseView:
-        """Linked View không nhân bản dữ liệu: `database_id` trỏ thẳng Database gốc (US-02.2 AC)."""
-        raise NotImplementedError("API-03")
+        source = self._databases.get(source_database_id)
+        if source is None:
+            raise NotFoundError("Không tìm thấy Database nguồn.")
+        if self._pages is None:
+            raise ValidationError("Chưa cấu hình PageRepository để kiểm tra Dashboard.")
+        host = self._pages.get(host_page_id)
+        if host is None or host.page_kind != "dashboard" or host.database_id is not None:
+            raise ValidationError("Linked View chỉ có thể đặt trên Dashboard.", "host_page_id")
+        user = self._session.require_user()
+        view = DatabaseView(
+            id=new_id(), database_id=source_database_id, host_page_id=host_page_id,
+            is_linked_view=True, name=self._name(name), created_by=user.id,
+            layout_type=self._layout(layout), view_config={},
+        )
+        return self._views.insert(view)
 
     def resolve_linked_source(self, view_id: str) -> tuple[DatabaseView, bool]:
-        """Trả `(view, source_available)`; `False` khi Database gốc đã vào thùng rác (UC-02.2 E1)."""
-        raise NotImplementedError("API-03")
+        view = self._views.get(view_id)
+        if view is None:
+            raise NotFoundError("Không tìm thấy View.")
+        if not view.is_linked_view or view.host_page_id is None:
+            raise ValidationError("View này không phải Linked View.", "view_id")
+        source = self._databases.get(view.database_id, include_deleted=True)
+        return view, bool(source and not source.is_deleted)
+
+    @staticmethod
+    def _name(name: str) -> str:
+        value = " ".join(name.split()) if isinstance(name, str) else ""
+        if not value or len(value) > 150:
+            raise ValidationError("Tên View phải có từ 1 đến 150 ký tự.", "name")
+        return value
+
+    @staticmethod
+    def _layout(layout: LayoutType | str) -> str:
+        try:
+            return layout.value if isinstance(layout, LayoutType) else LayoutType(str(layout).lower()).value
+        except ValueError as error:
+            raise ValidationError("Layout View không hợp lệ.", "layout_type") from error
+
+    @classmethod
+    def _validate_filter(cls, tree: FilterGroup, props: dict[str, PropertyDefinition]) -> None:
+        for condition in tree.conditions:
+            if isinstance(condition, FilterGroup):
+                cls._validate_filter(condition, props)
+            elif condition.property_id not in props:
+                raise FilterError(f"Filter tham chiếu thuộc tính không tồn tại: {condition.property_id}.")

@@ -48,8 +48,9 @@ Khi đổi kiểu `Select` sang `Status`, option được ghép theo label khôn
 - `view_config`: `{"properties_visibility": [{"property_id","visible","width"}], "date_property_id", "board_group_by_property_id", "card_properties": [...], "timeline_scale": "week"|"month", "calendar_mode": "month"|"week", "open_mode": "side_peek"|"center_peek"|"full_page", "show_sub_items", "show_dependencies", "show_source_arrow"}`.
 - `filter_config` (Filter AST, `FilterGroup.to_json()`):
   `{"operator": "AND"|"OR", "conditions": [ {"property_id","op","value"} | <nhóm lồng nhau> ]}`.
-  `op` mẫu: `equals`, `group_is_not`, `group_is_set_to`, `before`, `on_or_before`, `within`… (danh sách đầy đủ: API-04).
-  Biến trong `value`: `$ME`, `$TODAY`, `$NOW`, `$NEXT_7_DAYS`.
+  `op` theo kiểu: Text/URL/Title (`equals`, `not_equals`, `contains`, `does_not_contain`, `starts_with`, `ends_with`, `is_empty`, `is_not_empty`); Number (`equals`, `not_equals`, `gt`, `gte`, `lt`, `lte` và alias `greater_than`, `less_than`, `is_greater_than`, `is_less_than`, `is_at_least`, `is_at_most`); Date (`equals`, `not_equals`, `before`, `after`, `on_or_before`, `on_or_after`, `today`, `tomorrow`, `yesterday`, `past_week`, `next_7_days`, `within`, `is_empty`, `is_not_empty`); Status (`equals`, `not_equals`, `group_is`, `group_is_not`); Select (`equals`, `not_equals`, `is`, `is_not`); Multi-select (`contains`, `does_not_contain`, `contains_any`, `contains_all`); Person/Relation (`contains`, `does_not_contain`, `contains_any`); Checkbox (`equals`, `is`). Mọi kiểu động hỗ trợ `is_empty`/`is_not_empty`.
+  Biến `value`: `$ME` (Person/Relation; cần user hiện tại), `$TODAY`, `$NOW`, `$NEXT_7_DAYS`, `$PAST_WEEK`, `$TOMORROW`.
+- Filter compiler chỉ sinh cột SQL từ allowlist theo kiểu; mọi ID, giá trị và chuỗi tìm kiếm là tham số `%s`. Date relative lấy mốc `now` tiêm được khi test và dùng múi giờ `Asia/Ho_Chi_Minh` khi chạy thật.
 - `sort_config`: `[{"property_id", "direction": "asc"|"desc"}]` — thứ tự mảng = thứ tự ưu tiên.
 - `group_config`: `{"property_id", "hide_empty_groups": bool}`.
 - `aggregate_config`: `{"<property_id>": "count_all"|"count_values"|"percent_empty"|"percent_not_empty"|"sum"|"average"|"min"|"max"|"date_range"}`.

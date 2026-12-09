@@ -37,8 +37,6 @@ def test_build_container_does_not_touch_database(container):
 
 
 def test_stubs_raise_their_task_code(container):
-    with pytest.raises(NotImplementedError, match="API-01"):
-        container.databases.list_databases("w")
     with pytest.raises(NotImplementedError, match="API-04"):
         container.filters.supported_ops(None)
     with pytest.raises(NotImplementedError, match="ENG-05"):

@@ -25,7 +25,7 @@ class FakeCursor:
         self.db.statements.append((sql, params))
         if self.db.fail_on and self.db.fail_on in sql:
             raise self.db.failure
-        if "SELECT id, type FROM property_definitions" in sql:
+        if "SELECT id, type, config FROM property_definitions" in sql:
             self._rows = self.db.property_definitions
         elif "SELECT id FROM property_definitions" in sql and "type = 'title'" in sql:
             self._rows = [{"id": self.db.title_property_id}]
@@ -118,8 +118,8 @@ def test_database_insert_rolls_back_all_rows_on_failure():
 def test_page_insert_writes_title_and_values_atomically_and_uses_trigger_code():
     db = FakeDatabase()
     db.property_definitions = [
-        {"id": "title-property", "type": "title"},
-        {"id": "due", "type": "date"},
+        {"id": "title-property", "type": "title", "config": {}},
+        {"id": "due", "type": "date", "config": {"include_time": False}},
     ]
     repo = PageRepository(db)
     page = Page("page", "workspace", "user", database_id="database", title="Prepare release")
@@ -136,7 +136,10 @@ def test_page_insert_writes_title_and_values_atomically_and_uses_trigger_code():
 
 def test_page_insert_rolls_back_if_initial_property_value_fails():
     db = FakeDatabase()
-    db.property_definitions = [{"id": "title-property", "type": "title"}, {"id": "p", "type": "text"}]
+    db.property_definitions = [
+        {"id": "title-property", "type": "title", "config": {}},
+        {"id": "p", "type": "text", "config": {}},
+    ]
     db.fail_on = "INSERT INTO property_values"
     db.failure = type("ConnectorFailure", (Exception,), {"errno": 1062})()
     repo = PageRepository(db)

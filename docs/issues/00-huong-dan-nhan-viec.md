@@ -11,11 +11,11 @@ Issue này là **hướng dẫn cho cả nhóm** (nên *ghim* lên đầu danh s
 
 | Issue | Mã thành viên | Nhãn |
 |---|---|---|
-| #1 `TV01 - Database Architecture` | TV-01 | `owner:tv-01` |
-| #2 `TV02 - Multi-View UI Development` | TV-02 | `owner:tv-02` |
-| #3 `TV03 - Detail Page & Property Components` | TV-03 | `owner:tv-03` |
-| #4 `TV04 - Core API & Query Engine` | TV-04 | `owner:tv-04` |
-| #5 `TV05 - Relation, Graph & Automation Engine` | TV-05 | `owner:tv-05` |
+| #1 `TV-01: Database Architect — Độc lập hoàn toàn ở tầng lưu trữ (17 SP)` | TV-01 | `owner:tv-01` |
+| #2 `TV-02: UI/UX Dev 1 — Chuyên trách Màn hình Đa góc nhìn (17 SP)` | TV-02 | `owner:tv-02` |
+| #3 `TV-03: UI/UX Dev 2 — Chuyên trách Trang Chi tiết, Ô nhập liệu & Bảng cấu hình (17 SP)` | TV-03 | `owner:tv-03` |
+| #4 `TV-04: Controller / Logic Dev 1 — Chuyên trách API Lõi & Bộ máy Truy vấn (17 SP)` | TV-04 | `owner:tv-04` |
+| #5 `TV-05: Controller / Logic Dev 2 — Chuyên trách Quan hệ Đồ thị & Tự động hóa (17 SP)` | TV-05 | `owner:tv-05` |
 
 Trong mỗi issue có nhiều **nhiệm vụ**, mỗi nhiệm vụ có một **mã** (vd. `DB-03`, `VIEW-02`, `API-04`, `ENG-05`) và các ô `- [ ]` để tick.
 Mã nhiệm vụ cũng nằm trong mã nguồn: `grep -rn "API-02" src` cho biết hàm nào thuộc nhiệm vụ đó.

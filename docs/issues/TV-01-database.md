@@ -1,5 +1,5 @@
 ---
-title: TV01 - Database Architecture
+title: TV-01: Database Architect — Độc lập hoàn toàn ở tầng lưu trữ (17 SP)
 issue: 1
 labels: owner:tv-01, type:assignment
 milestone: Bài tập lớn

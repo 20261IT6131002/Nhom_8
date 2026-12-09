@@ -1,5 +1,5 @@
 ---
-title: TV04 - Core API & Query Engine
+title: TV-04: Controller / Logic Dev 1 — Chuyên trách API Lõi & Bộ máy Truy vấn (17 SP)
 issue: 4
 labels: owner:tv-04, type:assignment
 milestone: Bài tập lớn

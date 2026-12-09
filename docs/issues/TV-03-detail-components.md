@@ -1,5 +1,5 @@
 ---
-title: TV03 - Detail Page & Property Components
+title: TV-03: UI/UX Dev 2 — Chuyên trách Trang Chi tiết, Ô nhập liệu & Bảng cấu hình (17 SP)
 issue: 3
 labels: owner:tv-03, type:assignment
 milestone: Bài tập lớn

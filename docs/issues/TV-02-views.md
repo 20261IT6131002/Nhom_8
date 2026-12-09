@@ -1,5 +1,5 @@
 ---
-title: TV02 - Multi-View UI Development
+title: TV-02: UI/UX Dev 1 — Chuyên trách Màn hình Đa góc nhìn (17 SP)
 issue: 2
 labels: owner:tv-02, type:assignment
 milestone: Bài tập lớn

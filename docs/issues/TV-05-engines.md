@@ -1,5 +1,5 @@
 ---
-title: TV05 - Relation, Graph & Automation Engine
+title: TV-05: Controller / Logic Dev 2 — Chuyên trách Quan hệ Đồ thị & Tự động hóa (17 SP)
 issue: 5
 labels: owner:tv-05, type:assignment
 milestone: Bài tập lớn

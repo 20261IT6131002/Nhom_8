@@ -9,7 +9,7 @@ Mặc định là **dry-run**: chỉ in những gì sẽ làm, KHÔNG gọi GitH
 Chạy lại an toàn: issue đã có cùng tiêu đề (mọi trạng thái) sẽ bị bỏ qua; label/milestone đã có được giữ nguyên.
 Định dạng file issue: khối front matter `---` với các khoá `title`, `labels` (phân tách bằng dấu phẩy), `milestone`
 và tuỳ chọn `issue: <số>`. Có `issue` thì script **điền nội dung vào issue đã tồn tại** đó (ghi đè nội dung, thêm nhãn,
-đặt milestone); KHÔNG đổi tiêu đề và KHÔNG đổi người được gán. Không có `issue` thì tạo issue mới như trước.
+đặt milestone, đặt lại tiêu đề; KHÔNG đổi người được gán). Không có `issue` thì tạo issue mới như trước.
 """
 
 from __future__ import annotations
@@ -142,7 +142,8 @@ def main() -> int:
     created = skipped = updated = 0
     for s in specs:
         if s.number:
-            cmd = ["issue", "edit", str(s.number), "--body-file", "-", "--milestone", s.milestone, *repo_args]
+            cmd = ["issue", "edit", str(s.number), "--title", s.title, "--body-file", "-"]
+            cmd += ["--milestone", s.milestone, *repo_args]
             for label in s.labels:
                 cmd += ["--add-label", label]
             gh(*cmd, input_text=s.body)

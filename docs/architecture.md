@@ -5,65 +5,80 @@
 ```mermaid
 flowchart TB
   subgraph UI["ui/ — Tkinter"]
-    V[Views / Widgets] --- VM[ViewManager]
+    V["views/ (TV-02)"] --- C["components/ (TV-03)"]
     V <--> EB((EventBus))
   end
   subgraph SVC["services/ — nghiệp vụ"]
-    A[AuthService]; N[NoteService]; NB[NotebookService]; T[TagService]; E[ExportService]; S[SettingsService]
+    S4["TV-04: Database/Page/Block, Schema, View, FilterEngine, QueryEngine"]
+    S5["TV-05: Relation, Rollup, Graph, RecurringWorker, Automation"]
+    S4 -- phát --> HB((HookBus))
+    HB -- lắng nghe --> S5
   end
   subgraph REPO["repositories/ — SQL"]
-    UR[UserRepo]; NR[NoteRepo]; NBR[NotebookRepo]; TR[TagRepo]
+    R["database, page, block, property, view, relation, dependency, template, schedule, automation"]
   end
   DB[(MySQL 8)]
-  V -->|gọi| SVC
-  SVC --> REPO --> DBL[db.Database<br/>pool + transaction] --> DB
-  SVC -.dùng.-> M[models/ dataclass]
+  V -->|callback| SVC
+  C --> SVC
+  SVC --> REPO --> DBL["db.Database<br/>pool + transaction"] --> DB
+  SVC -.dùng.-> M["models/ dataclass + Filter AST"]
   REPO -.trả về.-> M
 ```
 
 | Tầng | Được phép | Không được phép |
 |---|---|---|
-| `ui/` | gọi service, publish/subscribe `EventBus`, `tkinter` | SQL, gọi repository, `mysql.connector` |
-| `services/` | validate, quy tắc nghiệp vụ, gọi repository, ném `NotesAppError` | `tkinter`, SQL |
+| `ui/views` | vẽ theo `ViewProps`, gọi `ViewCallbacks` | SQL, service/repository trực tiếp, `mysql.connector` |
+| `ui/components` | component thuần (`value` vào, `on_change` ra); cửa sổ/popover gọi service qua `ctx.services` | SQL, gọi repository |
+| `services/` | validate, quy tắc nghiệp vụ, gọi repository, phát/lắng nghe hook, ném `TaskWorkspaceError` | `tkinter`, SQL |
 | `repositories/` | SQL tham số hoá qua `db.Database`, trả về `models` | quy tắc nghiệp vụ, `tkinter` |
-| `db/` | `mysql.connector`, pool, transaction, migration | biết về nghiệp vụ |
+| `db/` | `mysql.connector`, pool, transaction | biết về nghiệp vụ |
 
-`bootstrap.build_container()` là nơi duy nhất lắp ráp đối tượng (Dependency Injection) → unit test chỉ cần
-truyền fake repository vào service.
+`bootstrap.build_container()` là nơi duy nhất lắp ráp đối tượng (Dependency Injection) → unit test chỉ cần truyền
+repository giả vào service.
 
-## 2. Các mẫu thiết kế / kỹ thuật Python nâng cao được áp dụng
+## 2. Làm việc song song: Mock Props + Callback + Hook
+
+- **TV-02/TV-03** làm việc với `ui/mock_props.py` (`ViewProps`) và `ui/callbacks.py` (`ViewCallbacks`): View chỉ vẽ dữ liệu
+  nhận được và "bắn" callback, không biết Backend ra sao. Khi API sẵn sàng, `ui/app.py` thay Mock Props bằng
+  `ctx.services.queries.run_view(...)` và nối callback vào service.
+- **TV-04 → TV-05** qua `services/hooks.py`: TV-04 phát `Hooks.PAGE_ADDED`, `PROPERTY_EDITED`, `DATES_CHANGED`… sau khi ghi DB;
+  mỗi engine của TV-05 có `attach()` để đăng ký. TV-04 không import engine của TV-05.
+- **TV-01** cung cấp schema + dữ liệu mẫu (`database/`) và lớp `db.Database` để mọi người chạy trên MySQL thật.
+
+## 3. Các kỹ thuật Python nâng cao được áp dụng
 
 | Kỹ thuật | Ở đâu | Nhiệm vụ |
 |---|---|---|
-| Repository pattern | `repositories/` | DB-04, *-01 |
+| Repository pattern | `repositories/` | API-01…, ENG-01… |
 | Dependency Injection / Composition root | `bootstrap.py` | — |
-| Observer (EventBus) | `ui/events.py` | APP-01 |
-| Context manager (`with db.transaction()`) | `db/connection.py` | DB-03 |
-| Decorator (`@retry`, `@log_call`, `@debounce`) | `utils/decorators.py` | APP-04 |
-| Generator / lazy iteration | `ExportService.iter_all_notes` | APP-03 |
-| Đa luồng (`threading`, `queue`) + `after()` | tự lưu nền | NOTE-05 |
-| Dataclass, `Enum`, `Generic[T]`, type hint | `models/` | — |
-| Logging cấu hình theo module, `RotatingFileHandler` | `logging_setup.py` | APP-04 |
-| Mật khẩu: PBKDF2-HMAC, so sánh hằng định | `utils/security.py` | AUTH-02 |
-| Kiểm thử: pytest, fixture, parametrize, mock, marker | `tests/` | APP-05 |
+| Observer (EventBus / HookBus) | `utils/event_bus.py`, `ui/events.py`, `services/hooks.py` | VIEW-01, ENG-02, ENG-05 |
+| Composite / AST (cây Filter lồng nhau) + Visitor biên dịch SQL | `models/views.py`, `services/filter_engine.py` | API-04 |
+| Context manager (`with db.transaction()`) | `db/connection.py` | DB-05 |
+| Đồ thị: DFS/BFS, sắp xếp tô-pô khi lan truyền ngày | `services/graph_engine.py` | ENG-03 |
+| Đa luồng (`threading`) cho Worker nền + `queue` | `services/recurring_worker.py` | ENG-04 |
+| Dataclass, `Enum`, `TypedDict`, type hint | `models/`, `ui/mock_props.py` | — |
+| Logging theo module, `RotatingFileHandler` | `logging_setup.py` | — |
+| Kiểm thử: pytest, fixture, parametrize, mock, marker | `tests/` | mọi nhiệm vụ |
 
-## 3. Đa luồng (quan trọng với Tkinter)
+## 4. Đa luồng (quan trọng với Tkinter)
 
-Tkinter **không an toàn đa luồng**: chỉ luồng chính được chạm vào widget. Luồng nền (tự lưu, xuất file) phải
-gửi kết quả về luồng UI bằng `widget.after(0, callback)` hoặc một `queue.Queue` được thăm dò định kỳ bằng `after`.
-`EventBus.publish` cũng chỉ được gọi từ luồng UI.
+Tkinter **không an toàn đa luồng**: chỉ luồng chính được chạm vào widget. Luồng nền (Recurring Worker, auto-save, truy vấn
+lớn) phải gửi kết quả về luồng UI bằng `widget.after(0, callback)` hoặc một `queue.Queue` được thăm dò định kỳ bằng `after`.
+`EventBus.publish` của UI cũng chỉ được gọi từ luồng UI; `HookBus` của nghiệp vụ được gọi trên luồng đang ghi dữ liệu.
 
-## 4. Luồng dữ liệu mẫu — sửa ghi chú
+## 5. Luồng dữ liệu mẫu — kéo thẻ trên Board
 
-1. `NoteEditor` phát hiện thay đổi → debounce → `ctx.services.notes.update_note(id, content=...)`.
-2. `NoteService` kiểm tra quyền sở hữu (`session.require_user()`), validate → `NoteRepository.update(...)`
-   + `add_version(...)` trong một transaction.
-3. Service trả `Note` mới → editor `bus.publish(Events.NOTE_SAVED, note=note)`.
-4. `NoteList` subscribe `NOTE_SAVED` → cập nhật dòng tương ứng; `StatusBar` hiện "Đã lưu".
+1. `BoardView` phát hiện thả thẻ → `callbacks.on_card_drop(page_id, new_group_key, before_page_id)`.
+2. `app.py` nối callback tới `PageService.set_property_value(page_id, status_id, {...})`.
+3. `PageService` ghi DB rồi phát `Hooks.PROPERTY_EDITED(old, new)`.
+4. `RollupEngine` tính lại % của Project; `AutomationEngine` chạy quy tắc "Status → Complete ⇒ Completed At = Now"
+   (có đếm độ sâu đệ quy); `GraphEngine` dời ngày nếu cần.
+5. UI phát `Events.PAGES_CHANGED` → mọi View nạp lại bằng `QueryEngine.run_view(...)`.
 
-## 5. Hợp đồng chung (đổi phải báo cả nhóm)
+## 6. Hợp đồng chung (đổi phải báo cả nhóm)
 
-- `models/*` (dataclass + `NoteQuery`, `Page`)
-- Chữ ký phương thức public trong `services/*` và `repositories/*`
-- `Events` trong `ui/events.py` (tên + payload)
-- Schema `sql/migrations/*` (chỉ thêm migration mới)
+- `models/*` (dataclass, Filter AST, `ViewQuery`) và định dạng JSON trong [data-contract.md](data-contract.md)
+- `ui/mock_props.ViewProps` và `ui/callbacks.ViewCallbacks`
+- Chữ ký public của `services/*` và `repositories/*`
+- Tên + payload của `Events` (`ui/events.py`) và `Hooks` (`services/hooks.py`)
+- Schema `database/01_schema_mysql.sql` (chỉ thêm migration/ghi chú thay đổi, báo TV-01)

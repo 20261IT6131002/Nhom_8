@@ -1,6 +1,6 @@
 ## Liên kết issue
 Refs #<số issue của bạn>
-Nhiệm vụ: <MÃ, vd. NOTE-03>
+Nhiệm vụ: <MÃ, vd. VIEW-03>
 <!-- Không dùng `Closes`: issue chỉ đóng khi mọi nhiệm vụ trong đó đã xong -->
 
 ## Thay đổi
@@ -13,6 +13,6 @@ Nhiệm vụ: <MÃ, vd. NOTE-03>
 - [ ] Tất cả tiêu chí hoàn thành của nhiệm vụ đã đạt
 - [ ] `ruff check .` và `pytest` xanh
 - [ ] Có unit test cho logic mới
-- [ ] Không đổi hợp đồng chung (models / chữ ký service / `Events` / schema) — hoặc đã báo nhóm
+- [ ] Không đổi hợp đồng chung (models / chữ ký service / `Events` / `Hooks` / `ViewProps` / schema) — hoặc đã báo nhóm
 - [ ] Không commit secrets; không `print` gỡ lỗi
 - [ ] Đã cập nhật tài liệu liên quan

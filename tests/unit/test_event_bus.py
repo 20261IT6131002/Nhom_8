@@ -1,11 +1,12 @@
-from notes_app.ui.events import EventBus, Events
+from task_workspace.services.hooks import HookBus, Hooks
+from task_workspace.ui.events import EventBus, Events
 
 
 def test_publish_calls_subscribers_with_payload():
     bus, received = EventBus(), []
-    bus.subscribe(Events.NOTE_SELECTED, lambda note_id: received.append(note_id))
-    bus.publish(Events.NOTE_SELECTED, note_id=7)
-    assert received == [7]
+    bus.subscribe(Events.PAGE_UPDATED, lambda page_id: received.append(page_id))
+    bus.publish(Events.PAGE_UPDATED, page_id="p1")
+    assert received == ["p1"]
 
 
 def test_unsubscribe_stops_delivery():
@@ -26,3 +27,10 @@ def test_failing_handler_does_not_block_others():
     bus.subscribe("x", lambda: received.append("ok"))
     bus.publish("x")
     assert received == ["ok"]
+
+
+def test_hook_bus_is_an_event_bus():
+    hooks, seen = HookBus(), []
+    hooks.subscribe(Hooks.PAGE_ADDED, lambda page, depth=0: seen.append((page, depth)))
+    hooks.publish(Hooks.PAGE_ADDED, page="P")
+    assert seen == [("P", 0)]

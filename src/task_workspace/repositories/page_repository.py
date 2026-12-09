@@ -308,7 +308,10 @@ class PageRepository(BaseRepository):
             where.append(compiled_filter.sql)
             params.extend(compiled_filter.params)
         sql = "SELECT p.* FROM pages p " + " ".join(joins) + " WHERE " + " AND ".join(where)
-        sql += (" ORDER BY " + ", ".join(order) + ", p.sort_order, p.created_at, p.id") if order else " ORDER BY p.sort_order, p.created_at, p.id"
+        if order:
+            sql += " ORDER BY " + ", ".join(order) + ", p.sort_order, p.created_at, p.id"
+        else:
+            sql += " ORDER BY p.sort_order, p.created_at, p.id"
         rows = self._run(lambda: self._db.fetch_all(sql, tuple(params)))
         result: list[PageWithValues] = []
         for row in rows:
@@ -316,5 +319,9 @@ class PageRepository(BaseRepository):
             values = self._run(lambda page_id=page.id: self._db.fetch_all(
                 "SELECT property_id, value_json FROM property_values WHERE page_id = %s", (page_id,)
             ))
-            result.append(PageWithValues(page, {value["property_id"]: self._decode(value["value_json"]) for value in values}))
+            decoded_values = {
+                value["property_id"]: self._decode(value["value_json"])
+                for value in values
+            }
+            result.append(PageWithValues(page, decoded_values))
         return result

@@ -18,4 +18,4 @@ labels: type:bug
 - Nhánh / commit:
 
 ## Log / ảnh chụp màn hình
-<!-- Dán đoạn cuối của logs/notes_app.log. Đừng dán mật khẩu. -->
+<!-- Dán đoạn cuối của logs/task_workspace.log. Đừng dán mật khẩu. -->

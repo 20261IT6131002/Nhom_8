@@ -31,7 +31,7 @@ LABEL_COLORS = {
     "priority": "D93F0B",
 }
 MILESTONE_DESCRIPTIONS = {
-    "Bài tập lớn": "Ứng dụng Ghi chú Cá nhân — gắn hạn nộp thực tế vào milestone này",
+    "Bài tập lớn": "Task Workspace — gắn hạn nộp thực tế vào milestone này",
 }
 
 

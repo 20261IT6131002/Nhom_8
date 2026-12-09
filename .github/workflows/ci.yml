@@ -23,4 +23,4 @@ jobs:
       - run: ruff check .
       - name: Unit test (xvfb cho test GUI)
         run: xvfb-run -a pytest -m "not integration" --cov --cov-report=term-missing
-      # TODO(DB-05): thêm job `integration` với service container mysql:8.0 và `pytest -m integration`.
+      # TODO(DB-05): thêm job `integration` (nạp database/01..02) với service container mysql:8.0 và `pytest -m integration`.

@@ -22,7 +22,7 @@ class PageRepository(BaseRepository):
 
     def database_context(self, database_id: str) -> dict[str, Any]:
         row = self._run(lambda: self._db.fetch_one(
-            "SELECT id, workspace_id FROM databases WHERE id = %s AND is_deleted = 0", (database_id,)
+            "SELECT id, workspace_id FROM `databases` WHERE id = %s AND is_deleted = 0", (database_id,)
         ))
         if not row:
             raise NotFoundError("Không tìm thấy Database.")
@@ -193,7 +193,9 @@ class PageRepository(BaseRepository):
             raise NotFoundError("Không tìm thấy Task hoặc thuộc tính.")
         return row
 
-    def set_property_value(self, page_id: str, property_id: str, raw_value: dict[str, Any]) -> tuple[dict | None, dict, str, str]:
+    def set_property_value(
+        self, page_id: str, property_id: str, raw_value: dict[str, Any]
+    ) -> tuple[dict | None, dict, str, str]:
         """Upsert a normalized property value and return old/new values and scope."""
         def operation() -> tuple[dict | None, dict, str, str]:
             with self._db.transaction() as cursor:
@@ -254,7 +256,8 @@ class PageRepository(BaseRepository):
         cursor.execute(
             "INSERT INTO property_values (id, page_id, property_id, value_json, val_date_start, val_date_end) "
             "VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE "
-            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), val_date_end = VALUES(val_date_end)",
+            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), "
+            "val_date_end = VALUES(val_date_end)",
             (new_id(), page_id, property_id, json.dumps(value, ensure_ascii=False, separators=(",", ":")), start, end),
         )
 
@@ -305,7 +308,10 @@ class PageRepository(BaseRepository):
             where.append(compiled_filter.sql)
             params.extend(compiled_filter.params)
         sql = "SELECT p.* FROM pages p " + " ".join(joins) + " WHERE " + " AND ".join(where)
-        sql += (" ORDER BY " + ", ".join(order) + ", p.sort_order, p.created_at, p.id") if order else " ORDER BY p.sort_order, p.created_at, p.id"
+        if order:
+            sql += " ORDER BY " + ", ".join(order) + ", p.sort_order, p.created_at, p.id"
+        else:
+            sql += " ORDER BY p.sort_order, p.created_at, p.id"
         rows = self._run(lambda: self._db.fetch_all(sql, tuple(params)))
         result: list[PageWithValues] = []
         for row in rows:
@@ -313,5 +319,9 @@ class PageRepository(BaseRepository):
             values = self._run(lambda page_id=page.id: self._db.fetch_all(
                 "SELECT property_id, value_json FROM property_values WHERE page_id = %s", (page_id,)
             ))
-            result.append(PageWithValues(page, {value["property_id"]: self._decode(value["value_json"]) for value in values}))
+            decoded_values = {
+                value["property_id"]: self._decode(value["value_json"])
+                for value in values
+            }
+            result.append(PageWithValues(page, decoded_values))
         return result

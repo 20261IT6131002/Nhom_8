@@ -6,7 +6,12 @@ from typing import Any
 
 from ..exceptions import FilterError, NotFoundError, ValidationError
 from ..models import (
-    AggregateFn, DatabaseView, FilterGroup, LayoutType, PropertyDefinition, PropertyType,
+    AggregateFn,
+    DatabaseView,
+    FilterGroup,
+    LayoutType,
+    PropertyDefinition,
+    PropertyType,
 )
 from ..repositories import DatabaseRepository, PageRepository, PropertyRepository, ViewRepository
 from ..utils.ids import new_id
@@ -69,7 +74,15 @@ class ViewService:
         current = self._views.get(view_id)
         if current is None:
             raise NotFoundError("Không tìm thấy View.")
-        allowed = {"name", "layout_type", "view_config", "filter_config", "sort_config", "group_config", "aggregate_config"}
+        allowed = {
+            "name",
+            "layout_type",
+            "view_config",
+            "filter_config",
+            "sort_config",
+            "group_config",
+            "aggregate_config",
+        }
         unknown = set(changes) - allowed
         if unknown:
             raise ValidationError(f"Trường cấu hình không hỗ trợ: {', '.join(sorted(unknown))}.")
@@ -106,13 +119,50 @@ class ViewService:
                 try:
                     AggregateFn(function)
                 except ValueError as error:
-                    raise ValidationError(f"Aggregate function không hợp lệ: {function}.", "aggregate_config") from error
+                    raise ValidationError(
+                        f"Aggregate function không hợp lệ: {function}.", "aggregate_config"
+                    ) from error
         if "view_config" in changes:
             self._validate_view_config(changes["view_config"], props)
         for key in ("view_config", "filter_config", "sort_config", "group_config", "aggregate_config"):
             if key in changes and not isinstance(changes[key], (dict, list)) and changes[key] is not None:
                 raise ValidationError(f"{key} phải là JSON object hoặc danh sách.", key)
         return self._views.update(view_id, **changes)
+
+    def set_date_property(self, view_id: str, property_id: str) -> DatabaseView:
+        """Set the Timeline/Calendar axis; an empty ID asks the backend to create Date if needed."""
+        view = self._views.get(view_id)
+        if view is None:
+            raise NotFoundError("Không tìm thấy View.")
+        if view.layout_type not in {LayoutType.TIMELINE.value, LayoutType.CALENDAR.value}:
+            raise ValidationError("Chỉ Timeline và Calendar có thuộc tính trục Date.", "view_id")
+        definitions = self._properties.list_definitions(view.database_id)
+        config = dict(view.view_config or {})
+        if property_id:
+            selected = next((prop for prop in definitions if prop.id == property_id), None)
+            if selected is None or selected.type != PropertyType.DATE.value:
+                raise ValidationError("Thuộc tính trục phải là Date trong cùng Database.", "property_id")
+            config["date_property_id"] = selected.id
+            return self.update_view_config(view_id, view_config=config)
+
+        selected = next((prop for prop in definitions if prop.type == PropertyType.DATE.value), None)
+        if selected is not None:
+            config["date_property_id"] = selected.id
+            return self.update_view_config(view_id, view_config=config)
+
+        used_slugs = {prop.slug for prop in definitions}
+        slug = "date"
+        suffix = 2
+        while slug in used_slugs:
+            slug = f"date_{suffix}"
+            suffix += 1
+        created = PropertyDefinition(
+            id=new_id(), database_id=view.database_id, name="Date", slug=slug, type=PropertyType.DATE.value,
+            position=len(definitions), config={"include_time": False, "allow_end_date": True},
+        )
+        config["date_property_id"] = created.id
+        self._validate_view_config(config, {**{item.id: item for item in definitions}, created.id: created})
+        return self._views.set_date_property(view_id, created, config)
 
     def reorder_views(self, database_id: str, ordered_view_ids: list[str]) -> None:
         views = self.list_views(database_id)
@@ -183,8 +233,9 @@ class ViewService:
             raise ValidationError("view_config phải là JSON object.", "view_config")
         property_ids = []
         for key in ("date_property_id", "board_group_by_property_id"):
-            if config.get(key): property_ids.append(config[key])
-        for key in ("card_properties", "visible_property_ids"):
+            if config.get(key):
+                property_ids.append(config[key])
+        for key in ("card_properties", "visible_property_ids", "visible_properties"):
             if config.get(key) is not None:
                 if not isinstance(config[key], list):
                     raise ValidationError(f"{key} phải là danh sách property ID.", "view_config")

@@ -9,7 +9,12 @@ from typing import Any
 from ..exceptions import NotFoundError, SchemaError, ValidationError
 from ..models import PropertyDefinition, PropertyValue
 from ..utils.ids import new_id
-from ..utils.property_values import convert_property_value, default_property_value, normalize_property_value, property_slug
+from ..utils.property_values import (
+    convert_property_value,
+    default_property_value,
+    normalize_property_value,
+    property_slug,
+)
 from .base import BaseRepository
 
 
@@ -32,13 +37,16 @@ class PropertyRepository(BaseRepository):
         def operation() -> PropertyDefinition:
             with self._db.transaction() as cursor:
                 cursor.execute(
-                    "SELECT id FROM databases WHERE id = %s AND is_deleted = 0 FOR UPDATE",
+                    "SELECT id FROM `databases` WHERE id = %s AND is_deleted = 0 FOR UPDATE",
                     (definition.database_id,),
                 )
                 if not cursor.fetchone():
                     raise NotFoundError("Không tìm thấy Database.")
                 base = property_slug(definition.slug or definition.name)
-                cursor.execute("SELECT slug FROM property_definitions WHERE database_id = %s FOR UPDATE", (definition.database_id,))
+                cursor.execute(
+                    "SELECT slug FROM property_definitions WHERE database_id = %s FOR UPDATE",
+                    (definition.database_id,),
+                )
                 used = {row["slug"] for row in cursor.fetchall()}
                 slug = base
                 suffix = 2
@@ -86,7 +94,7 @@ class PropertyRepository(BaseRepository):
                 if "name" in updates and "slug" not in updates:
                     updates["slug"] = property_slug(str(updates["name"]))
                 if "slug" in updates:
-                    cursor.execute("SELECT id FROM databases WHERE id = %s FOR UPDATE", (current["database_id"],))
+                    cursor.execute("SELECT id FROM `databases` WHERE id = %s FOR UPDATE", (current["database_id"],))
                     cursor.fetchone()
                     base = property_slug(str(updates["slug"]))
                     cursor.execute(
@@ -116,7 +124,10 @@ class PropertyRepository(BaseRepository):
     def delete_definition(self, property_id: str) -> None:
         def operation() -> None:
             with self._db.transaction() as cursor:
-                cursor.execute("SELECT is_system, type FROM property_definitions WHERE id = %s FOR UPDATE", (property_id,))
+                cursor.execute(
+                    "SELECT is_system, type FROM property_definitions WHERE id = %s FOR UPDATE",
+                    (property_id,),
+                )
                 definition = cursor.fetchone()
                 if not definition:
                     raise NotFoundError("Không tìm thấy thuộc tính.")
@@ -148,7 +159,9 @@ class PropertyRepository(BaseRepository):
                     value = self._decode(stored["value_json"])
                     converted = convert_property_value(value, old_definition.type, new_type, new_config)
                     normalized = self._normalize_migrated(new_type, converted)
-                    self._write_value(cursor, stored["page_id"], property_id, new_type, normalized, value_id=stored["id"])
+                    self._write_value(
+                        cursor, stored["page_id"], property_id, new_type, normalized, value_id=stored["id"]
+                    )
                 cursor.execute(
                     "UPDATE property_definitions SET type = %s, config = %s WHERE id = %s",
                     (new_type, self._json(new_config), property_id),
@@ -165,15 +178,15 @@ class PropertyRepository(BaseRepository):
         def operation() -> tuple[str, int]:
             with self._db.transaction() as cursor:
                 cursor.execute(
-                    "UPDATE databases SET id_sequence = id_sequence + 1 "
+                    "UPDATE `databases` SET id_sequence = id_sequence + 1 "
                     "WHERE id = %s AND is_deleted = 0",
                     (database_id,),
                 )
                 if cursor.rowcount == 0:
-                    cursor.execute("SELECT id FROM databases WHERE id = %s AND is_deleted = 0", (database_id,))
+                    cursor.execute("SELECT id FROM `databases` WHERE id = %s AND is_deleted = 0", (database_id,))
                     if not cursor.fetchone():
                         raise NotFoundError("Không tìm thấy Database.")
-                cursor.execute("SELECT id_prefix, id_sequence FROM databases WHERE id = %s", (database_id,))
+                cursor.execute("SELECT id_prefix, id_sequence FROM `databases` WHERE id = %s", (database_id,))
                 row = cursor.fetchone()
                 if not row:
                     raise NotFoundError("Không tìm thấy Database.")
@@ -223,14 +236,22 @@ class PropertyRepository(BaseRepository):
 
     @classmethod
     def _write_value(
-        cls, cursor: Any, page_id: str, property_id: str, kind: str, value: dict[str, Any], *, value_id: str | None = None
+        cls,
+        cursor: Any,
+        page_id: str,
+        property_id: str,
+        kind: str,
+        value: dict[str, Any],
+        *,
+        value_id: str | None = None,
     ) -> None:
         start = cls._date_datetime(value.get("start")) if kind == "date" else None
         end = cls._date_datetime(value.get("end")) if kind == "date" else None
         cursor.execute(
             "INSERT INTO property_values (id, page_id, property_id, value_json, val_date_start, val_date_end) "
             "VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE "
-            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), val_date_end = VALUES(val_date_end)",
+            "value_json = VALUES(value_json), val_date_start = VALUES(val_date_start), "
+            "val_date_end = VALUES(val_date_end)",
             (value_id or new_id(), page_id, property_id, cls._json(value), start, end),
         )
 

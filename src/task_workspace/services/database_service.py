@@ -8,7 +8,14 @@ from __future__ import annotations
 import re
 
 from ..exceptions import NotFoundError, ValidationError
-from ..models import DatabaseDef, Page, PageBlock, PageWithValues
+from ..models import (
+    BlockType,
+    DatabaseDef,
+    Page,
+    PageBlock,
+    PageWithValues,
+    PropertyDefinition,
+)
 from ..repositories import BlockRepository, DatabaseRepository, PageRepository, PropertyRepository
 from ..utils.event_bus import EventBus
 from ..utils.ids import new_id
@@ -195,8 +202,6 @@ class BlockService:
         parent_block_id: str | None = None,
         after_block_id: str | None = None,
     ) -> PageBlock:
-        from ..models import BlockType
-
         self._blocks.require_active_page(page_id)
         if block_type not in {item.value for item in BlockType}:
             raise ValidationError("Loại Block không hợp lệ.", "block_type")

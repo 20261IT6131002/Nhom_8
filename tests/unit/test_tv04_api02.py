@@ -1,15 +1,19 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import json
+from contextlib import contextmanager
 
 import pytest
 
-from task_workspace.exceptions import SchemaError
+from task_workspace.exceptions import NotFoundError, SchemaError, ValidationError
 from task_workspace.models import PropertyDefinition, PropertyType
 from task_workspace.repositories.property_repository import PropertyRepository
 from task_workspace.services.schema_service import SchemaService
-from task_workspace.utils.property_values import convert_property_value, default_property_value
+from task_workspace.utils.property_values import (
+    convert_property_value,
+    default_property_value,
+    normalize_property_value,
+)
 
 
 class PropertyCursor:
@@ -20,7 +24,7 @@ class PropertyCursor:
 
     def execute(self, sql: str, params=None) -> None:
         self.db.statements.append((sql, params))
-        if "SELECT id FROM databases" in sql:
+        if "SELECT id FROM `databases`" in sql:
             self._rows = [{"id": params[0]}]
         elif "SELECT slug FROM property_definitions" in sql:
             self._rows = [{"slug": slug} for slug in self.db.used_slugs]
@@ -210,3 +214,182 @@ def test_status_config_requires_all_three_groups():
     with pytest.raises(SchemaError, match="đủ ba nhóm"):
         schema.add_property("db", "State", PropertyType.STATUS, {"groups": {"todo": []}})
 
+
+def test_schema_service_crud_and_config_validation():
+    class FakeProps:
+        def __init__(self) -> None:
+            self.items = {
+                "p-title": PropertyDefinition("p-title", "db", "Name", "name", "title", is_system=True, position=0),
+            }
+            self.seq = 0
+
+        def list_definitions(self, database_id):
+            return list(self.items.values())
+
+        def get_definition(self, property_id):
+            return self.items.get(property_id)
+
+        def insert_definition(self, definition):
+            self.items[definition.id] = definition
+            return definition
+
+        def update_definition(self, property_id, **changes):
+            prop = self.items[property_id]
+            for k, v in changes.items():
+                setattr(prop, k, v)
+            return prop
+
+        def change_type(self, property_id, new_type, new_config):
+            prop = self.items[property_id]
+            prop.type = new_type
+            prop.config = new_config
+            return prop
+
+        def delete_definition(self, property_id):
+            self.items.pop(property_id)
+
+        def next_id_code(self, database_id):
+            self.seq += 1
+            return f"TASK-{self.seq}", self.seq
+
+    props = FakeProps()
+    schema = SchemaService(props, None)
+
+    assert len(schema.list_properties("db")) == 1
+    sel = schema.add_property(
+        "db",
+        "Priority",
+        PropertyType.SELECT,
+        {"options": [{"id": "hi", "label": "High"}]},
+    )
+    assert sel.position == 1
+    rel = schema.add_property(
+        "db",
+        "Project",
+        PropertyType.RELATION,
+        {"target_database_id": "db-proj", "two_way": True},
+    )
+    assert rel.config["two_way"] is True
+    rollup = schema.add_property(
+        "db",
+        "Done %",
+        PropertyType.ROLLUP,
+        {"relation_property_id": rel.id, "target_property_id": "st", "function": "percent_per_group"},
+    )
+    assert rollup.config["function"] == "percent_per_group"
+
+    updated = schema.update_property(sel.id, name="Urgency")
+    assert updated.name == "Urgency" and updated.slug == "urgency"
+    assert schema.update_property(sel.id).id == sel.id
+
+    changed = schema.change_type(sel.id, PropertyType.STATUS)
+    assert changed.type == "status" and changed.config["groups"]["todo"][0]["id"] == "hi"
+    assert schema.change_type(sel.id, PropertyType.STATUS).type == "status"
+    back_to_select = schema.change_type(sel.id, PropertyType.SELECT)
+    assert back_to_select.type == "select"
+
+    notes = schema.add_property("db", "Notes", PropertyType.TEXT)
+    assert notes.config == {}
+    due = schema.add_property("db", "Due", PropertyType.DATE)
+    assert due.config == {"include_time": False, "allow_end_date": True}
+    default_status = schema.add_property("db", "Stage", PropertyType.STATUS)
+    assert set(default_status.config["groups"]) == {"todo", "in_progress", "complete"}
+    assert schema.change_type(notes.id, PropertyType.STATUS).type == "status"
+
+    assert schema.next_task_code("db") == "TASK-1"
+    schema.delete_property(sel.id)
+    assert props.get_definition(sel.id) is None
+
+    for bad_call in (
+        lambda: schema.list_properties(""),
+        lambda: schema.add_property("db", "Bad", "unknown"),  # type: ignore[arg-type]
+        lambda: schema.add_property("db", "Second Title", PropertyType.TITLE),
+        lambda: schema.add_property("db", "BadRel", PropertyType.RELATION, {}),
+        lambda: schema.add_property("db", "BadRollup", PropertyType.ROLLUP, {"relation_property_id": "r"}),
+        lambda: schema.add_property("db", "BadDate", PropertyType.DATE, {"include_time": "yes"}),
+        lambda: schema.delete_property("p-title"),
+        lambda: schema.change_type("p-title", PropertyType.TEXT),
+    ):
+        with pytest.raises((SchemaError, ValidationError)):
+            bad_call()
+
+    with pytest.raises(NotFoundError):
+        schema.update_property("missing", name="X")
+    with pytest.raises(NotFoundError):
+        schema.delete_property("missing")
+    with pytest.raises(NotFoundError):
+        schema.change_type("missing", PropertyType.TEXT)
+
+
+def test_property_values_normalization_defaults_and_conversions():
+    assert normalize_property_value("title", {"text": "Hello"}) == {"text": "Hello"}
+    assert normalize_property_value("number", 42) == {"number": 42}
+    assert normalize_property_value("checkbox", True) == {"checked": True}
+    assert normalize_property_value("date", "2026-12-09")["start"] == "2026-12-09"
+    assert normalize_property_value("select", {"option_id": "o1", "label": "A"})["option_id"] == "o1"
+    assert normalize_property_value("multi_select", {"option_ids": ["a"]}) == {"option_ids": ["a"]}
+    assert normalize_property_value("person", {"user_id": "u1"}) == {"user_ids": ["u1"], "user_id": "u1"}
+
+    for kind, bad in (
+        ("text", 123),
+        ("number", True),
+        ("checkbox", "yes"),
+        ("date", "not-a-date"),
+        ("status", {}),
+        ("multi_select", {"option_ids": "bad"}),
+        ("person", {}),
+        ("id", "TASK-1"),
+    ):
+        with pytest.raises(ValidationError):
+            normalize_property_value(kind, bad)
+
+    assert default_property_value("title") == {"text": ""}
+    assert default_property_value("number") == {"number": 0}
+    assert default_property_value("select", {"options": [{"id": "o1", "label": "One"}]}) == {
+        "option_id": "o1",
+        "label": "One",
+    }
+
+    assert convert_property_value({"number": 12}, "number", "text", {}) == {"text": "12"}
+    assert convert_property_value({"text": "3.5"}, "text", "number", {}) == {"number": 3.5}
+    assert convert_property_value({"text": "yes"}, "text", "checkbox", {}) == {"checked": True}
+    assert convert_property_value({"text": "no"}, "text", "checkbox", {}) == {"checked": False}
+    assert convert_property_value({"text": "2026-12-09"}, "text", "date", {})["start"] == "2026-12-09T00:00:00"
+    assert convert_property_value({"option_id": "o1"}, "select", "multi_select", {}) == {"option_ids": ["o1"]}
+    assert convert_property_value({"user_id": "u1"}, "person", "person", {}) == {"user_ids": ["u1"]}
+
+    with pytest.raises(SchemaError):
+        convert_property_value({"text": "abc"}, "text", "number", {})
+    with pytest.raises(SchemaError):
+        convert_property_value({"text": "maybe"}, "text", "checkbox", {})
+
+
+def test_property_repository_update_delete_and_next_id():
+    class RepoDB(ChangeTypeDatabase):
+        def fetch_all(self, sql: str, params=None):
+            if "SELECT slug FROM property_definitions" in sql:
+                return [{"slug": "priority"}]
+            if "FROM property_values WHERE page_id" in sql:
+                return [
+                    {"id": "v1", "page_id": "p1", "property_id": "prop", "value_json": {"text": "hi"}},
+                ]
+            return []
+
+    class RepoCursor(ChangeTypeCursor):
+        def execute(self, sql: str, params=None) -> None:
+            super().execute(sql, params)
+            if "SELECT slug FROM property_definitions" in sql:
+                self._rows = [{"slug": "priority"}]
+            elif "SELECT id_prefix, id_sequence FROM `databases`" in sql:
+                self._rows = [{"id_prefix": "TASK", "id_sequence": 5}]
+            elif "SELECT is_system, type FROM property_definitions" in sql:
+                self._rows = [{"is_system": 0, "type": "select"}]
+
+    db = RepoDB()
+    db.transaction = contextmanager(lambda: (yield RepoCursor(db)))  # type: ignore[method-assign]
+    repo = PropertyRepository(db)
+    updated = repo.update_definition("prop", name="Priority", config={"options": []})
+    assert updated.id == "prop"
+    assert repo.next_id_code("db") == ("TASK-5", 5)
+    assert len(repo.get_values("p1")) == 1
+    repo.delete_definition("prop")

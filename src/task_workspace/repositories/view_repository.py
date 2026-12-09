@@ -32,7 +32,7 @@ class ViewRepository(BaseRepository):
     def insert(self, view: DatabaseView) -> DatabaseView:
         def operation() -> DatabaseView:
             with self._db.transaction() as cursor:
-                cursor.execute("SELECT id FROM databases WHERE id = %s FOR UPDATE", (view.database_id,))
+                cursor.execute("SELECT id FROM `databases` WHERE id = %s FOR UPDATE", (view.database_id,))
                 if not cursor.fetchone():
                     raise NotFoundError("Không tìm thấy Database.")
                 cursor.execute(
@@ -55,7 +55,7 @@ class ViewRepository(BaseRepository):
         def operation() -> DatabaseView:
             with self._db.transaction() as cursor:
                 cursor.execute(
-                    "SELECT id FROM databases WHERE id = %s AND is_deleted = 0 FOR UPDATE", (view.database_id,)
+                    "SELECT id FROM `databases` WHERE id = %s AND is_deleted = 0 FOR UPDATE", (view.database_id,)
                 )
                 if not cursor.fetchone():
                     raise NotFoundError("Không tìm thấy Database nguồn.")
@@ -87,6 +87,59 @@ class ViewRepository(BaseRepository):
 
         return self._run(operation)
 
+    def set_date_property(
+        self, view_id: str, prop: PropertyDefinition, view_config: dict[str, Any]
+    ) -> DatabaseView:
+        """Create the Date axis if absent and update its View atomically."""
+        def operation() -> DatabaseView:
+            selected_config = dict(view_config)
+            with self._db.transaction() as cursor:
+                cursor.execute(
+                    "SELECT database_id FROM database_views WHERE id = %s FOR UPDATE", (view_id,)
+                )
+                view_row = cursor.fetchone()
+                if not view_row:
+                    raise NotFoundError("Không tìm thấy View.")
+                database_id = view_row["database_id"]
+                cursor.execute(
+                    "SELECT id FROM `databases` WHERE id = %s AND is_deleted = 0 FOR UPDATE", (database_id,)
+                )
+                if not cursor.fetchone():
+                    raise NotFoundError("Không tìm thấy Database nguồn.")
+                cursor.execute(
+                    "SELECT id FROM property_definitions WHERE database_id = %s AND type = 'date' "
+                    "ORDER BY position, created_at, id LIMIT 1 FOR UPDATE",
+                    (database_id,),
+                )
+                existing = cursor.fetchone()
+                if existing:
+                    selected_config["date_property_id"] = existing["id"]
+                else:
+                    cursor.execute(
+                        "SELECT COALESCE(MAX(position), -1) + 1 AS next_pos FROM property_definitions "
+                        "WHERE database_id = %s", (database_id,),
+                    )
+                    position_row = cursor.fetchone()
+                    prop.position = int(position_row["next_pos"] if position_row else prop.position)
+                    cursor.execute(
+                        "INSERT INTO property_definitions "
+                        "(id,database_id,name,slug,type,is_system,is_required,position,config) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (prop.id, database_id, prop.name, prop.slug, prop.type, 0, 0, prop.position,
+                         self._json(prop.config)),
+                    )
+                    selected_config["date_property_id"] = prop.id
+                cursor.execute(
+                    "UPDATE database_views SET view_config = %s WHERE id = %s",
+                    (self._json(selected_config), view_id),
+                )
+            saved = self.get(view_id)
+            if saved is None:
+                raise NotFoundError("Không thể đọc lại View vừa cập nhật.")
+            return saved
+
+        return self._run(operation)
+
     @staticmethod
     def _insert(cursor: Any, view: DatabaseView) -> None:
         cursor.execute(
@@ -104,7 +157,15 @@ class ViewRepository(BaseRepository):
         )
 
     def update(self, view_id: str, **changes: Any) -> DatabaseView:
-        allowed = {"name", "layout_type", "view_config", "filter_config", "sort_config", "group_config", "aggregate_config"}
+        allowed = {
+            "name",
+            "layout_type",
+            "view_config",
+            "filter_config",
+            "sort_config",
+            "group_config",
+            "aggregate_config",
+        }
         updates = {key: value for key, value in changes.items() if key in allowed}
         if not updates:
             current = self.get(view_id)

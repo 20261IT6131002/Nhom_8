@@ -6,7 +6,7 @@ from typing import Any
 
 from ..exceptions import FilterError, NotFoundError, ValidationError
 from ..models import (
-    DatabaseView, FilterGroup, LayoutType, PropertyDefinition, PropertyType,
+    AggregateFn, DatabaseView, FilterGroup, LayoutType, PropertyDefinition, PropertyType,
 )
 from ..repositories import DatabaseRepository, PageRepository, PropertyRepository, ViewRepository
 from ..utils.ids import new_id
@@ -102,6 +102,13 @@ class ViewService:
             aggregate = changes["aggregate_config"]
             if not isinstance(aggregate, dict) or any(pid not in props for pid in aggregate):
                 raise ValidationError("Aggregate tham chiếu thuộc tính không tồn tại.", "aggregate_config")
+            for function in aggregate.values():
+                try:
+                    AggregateFn(function)
+                except ValueError as error:
+                    raise ValidationError(f"Aggregate function không hợp lệ: {function}.", "aggregate_config") from error
+        if "view_config" in changes:
+            self._validate_view_config(changes["view_config"], props)
         for key in ("view_config", "filter_config", "sort_config", "group_config", "aggregate_config"):
             if key in changes and not isinstance(changes[key], (dict, list)) and changes[key] is not None:
                 raise ValidationError(f"{key} phải là JSON object hoặc danh sách.", key)
@@ -169,3 +176,26 @@ class ViewService:
                 cls._validate_filter(condition, props)
             elif condition.property_id not in props:
                 raise FilterError(f"Filter tham chiếu thuộc tính không tồn tại: {condition.property_id}.")
+
+    @staticmethod
+    def _validate_view_config(config: Any, props: dict[str, PropertyDefinition]) -> None:
+        if not isinstance(config, dict):
+            raise ValidationError("view_config phải là JSON object.", "view_config")
+        property_ids = []
+        for key in ("date_property_id", "board_group_by_property_id"):
+            if config.get(key): property_ids.append(config[key])
+        for key in ("card_properties", "visible_property_ids"):
+            if config.get(key) is not None:
+                if not isinstance(config[key], list):
+                    raise ValidationError(f"{key} phải là danh sách property ID.", "view_config")
+                property_ids.extend(config[key])
+        visibility = config.get("properties_visibility", [])
+        if not isinstance(visibility, list):
+            raise ValidationError("properties_visibility phải là danh sách.", "view_config")
+        for entry in visibility:
+            if not isinstance(entry, dict) or not entry.get("property_id"):
+                raise ValidationError("Mỗi cấu hình visibility cần property_id.", "view_config")
+            property_ids.append(entry["property_id"])
+        missing = [property_id for property_id in property_ids if property_id not in props]
+        if missing:
+            raise ValidationError(f"view_config tham chiếu thuộc tính không tồn tại: {missing[0]}.", "view_config")

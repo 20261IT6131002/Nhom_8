@@ -92,7 +92,7 @@ def build_container(config: AppConfig) -> Container:
         schema=SchemaService(property_repo, session),
         views=ViewService(view_repo, database_repo, property_repo, session, page_repo),
         filters=filters,
-        queries=QueryEngine(page_repo, property_repo, view_repo, filters, session),
+        queries=QueryEngine(page_repo, property_repo, view_repo, filters, session, database_repo),
         relations=RelationService(relation_repo, property_repo, hooks),
         rollups=RollupEngine(relation_repo, property_repo, page_repo, hooks),
         graph=GraphEngine(dependency_repo, page_repo, property_repo, hooks),

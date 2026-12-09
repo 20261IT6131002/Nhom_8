@@ -211,6 +211,12 @@ class FilterEngine:
             else:
                 sql, params = f"{column} BETWEEN %s AND %s", [start, end]
             return (f"NOT ({sql})" if op == "not_equals" else sql), params
+        elif isinstance(value, str) and len(value) == 10:
+            try:
+                parsed = date.fromisoformat(value)
+            except ValueError as error:
+                raise FilterError("Ngày lọc không hợp lệ.") from error
+            value = datetime.combine(parsed, time.max if op in {"on_or_before", "is_on_or_before", "after"} else time.min)
         if isinstance(value, date) and not isinstance(value, datetime):
             value = datetime.combine(value, time.max if comparator in {"<", "<="} else time.min)
         if property_id:

@@ -13,6 +13,11 @@ from task_workspace.ui.views.linked_view_embed import DashboardPage, LinkedViewE
 pytestmark = pytest.mark.gui
 
 
+def _top_child(container):
+    """Widget con nằm trên cùng (thứ tự xếp chồng Tk: phần tử cuối là trên cùng)."""
+    return container.nametowidget(container.tk.call("winfo", "children", container)[-1])
+
+
 def block_props(name, layout, page_ids, **view_config):
     props = copy.deepcopy(MOCK_VIEW_PROPS)
     props["pages"] = [p for p in props["pages"] if p["id"] in page_ids]
@@ -98,4 +103,24 @@ def test_app_dashboard_has_independent_blocks_and_restore_flow(app):
     lost.restore_button.invoke()  # → MockSession.restore_source → vẽ lại Dashboard
     app.update()
     assert app.dashboard.embeds[2].inner is not None
-    app.screen.tkraise()
+    assert app.current_page == "dashboard" and _top_child(app.screen.master) is app.dashboard
+    app._on_database_selected("db-tasks")
+    assert app.current_page == "database" and _top_child(app.screen.master) is app.screen
+
+
+def test_app_opens_on_database_screen_not_on_empty_dashboard():
+    """Hồi quy: DashboardPage tạo sau từng đè lên màn hình Database khiến ứng dụng mở ra trắng."""
+    import tkinter
+
+    from task_workspace.bootstrap import build_container
+    from task_workspace.config import load_config
+    from task_workspace.ui.app import TaskWorkspaceApp
+
+    try:
+        fresh = TaskWorkspaceApp(build_container(load_config(env_file=None, environ={})))
+    except tkinter.TclError as exc:  # pragma: no cover
+        pytest.skip(f"Tk không khả dụng: {exc}")
+    try:
+        assert fresh.current_page == "database" and _top_child(fresh.screen.master) is fresh.screen
+    finally:
+        fresh.destroy()

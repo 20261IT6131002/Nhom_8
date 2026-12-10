@@ -58,6 +58,7 @@ class TaskWorkspaceApp(tk.Tk):
         self.dashboard = DashboardPage(content, self.session.callbacks)
         self.screen.grid(row=0, column=0, sticky="nsew")
         self.dashboard.grid(row=0, column=0, sticky="nsew")
+        self.current_page = "database"  # trang đang nằm trên cùng: "database" | "dashboard"
         panes.add(self.sidebar, weight=1)
         panes.add(content, weight=5)
 
@@ -66,20 +67,25 @@ class TaskWorkspaceApp(tk.Tk):
         self.ctx.bus.subscribe(Events.DATABASE_SELECTED, self._on_database_selected)
         self.ctx.bus.subscribe(Events.STATUS_MESSAGE, self._on_status_message)
         self.screen.render(self.session.props)
+        self._raise_page("database")  # DashboardPage tạo sau nên mặc định đè lên: đưa màn hình Database lên trên
 
     def _on_database_clicked(self, _event: object = None) -> None:
         selection = self.database_list.curselection()
         if selection:
             self.ctx.bus.publish(Events.DATABASE_SELECTED, database_id=self.session.databases[selection[0]]["id"])
 
+    def _raise_page(self, page: str) -> None:
+        self.current_page = page
+        (self.screen if page == "database" else self.dashboard).tkraise()
+
     def _on_database_selected(self, database_id: str) -> None:
-        self.screen.tkraise()
+        self._raise_page("database")
         self.session.select_database(database_id)
 
     def show_dashboard(self) -> None:
         """Hiện trang Dashboard mẫu (các khối Linked View, VIEW-05)."""
         self.dashboard.render(self.session.dashboard_blocks())
-        self.dashboard.tkraise()
+        self._raise_page("dashboard")
 
     def _on_status_message(self, text: str) -> None:
         self.status.configure(text=text)

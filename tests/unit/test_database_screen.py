@@ -3,68 +3,17 @@
 from __future__ import annotations
 
 import copy
-import os
 import tkinter
 
 import pytest
+from helpers_tk import Recorder
 
-from task_workspace.ui.callbacks import ViewCallbacks
 from task_workspace.ui.mock_props import MOCK_VIEW_PROPS
 from task_workspace.ui.views import view_tabs
 from task_workspace.ui.views.database_screen import DatabaseScreen
 from task_workspace.ui.views.view_tabs import NewViewDialog
 
 pytestmark = pytest.mark.gui
-
-
-class Recorder:
-    """Callback giả: ghi lại (tên, đối số) theo thứ tự gọi."""
-
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, tuple]] = []
-        self.callbacks = ViewCallbacks(**{
-            name: self._make(name)
-            for name in (
-                "on_view_select", "on_view_create", "on_view_rename", "on_view_reorder", "on_open_filter",
-                "on_open_sort", "on_open_group", "on_open_properties", "on_page_create", "on_date_property_pick",
-            )
-        })
-
-    def _make(self, name: str):
-        def record(*args):
-            self.calls.append((name, args))
-
-        return record
-
-    def named(self, name: str) -> list[tuple]:
-        return [args for n, args in self.calls if n == name]
-
-
-@pytest.fixture(scope="module")
-def app():
-    """Một cửa sổ Tk dùng chung cho cả file (tạo nhiều Tk liên tiếp dễ lỗi nạp Tcl trên Windows)."""
-    from task_workspace.bootstrap import build_container
-    from task_workspace.config import load_config
-    from task_workspace.ui.app import TaskWorkspaceApp
-
-    if os.name != "nt" and not os.environ.get("DISPLAY"):
-        pytest.skip("Không có màn hình để chạy Tk")
-    try:
-        window = TaskWorkspaceApp(build_container(load_config(env_file=None, environ={})))
-    except tkinter.TclError as exc:  # pragma: no cover
-        pytest.skip(f"Tk không khả dụng: {exc}")
-    window.geometry("900x500")
-    yield window
-    window.destroy()
-
-
-@pytest.fixture
-def root(app):
-    """Khung con sạch cho từng test, nằm trong cửa sổ dùng chung."""
-    frame = tkinter.Frame(app)
-    frame.pack(fill="both", expand=True)
-    yield frame
-    frame.destroy()
 
 
 @pytest.fixture

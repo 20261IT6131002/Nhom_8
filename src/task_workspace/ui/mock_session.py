@@ -34,7 +34,10 @@ class MockSession:
             on_open_sort=lambda: self._todo("Sort (CMP-04)"),
             on_open_group=lambda: self._todo("Group (CMP-04)"),
             on_open_properties=lambda: self._todo("Properties (CMP-03)"),
-            on_page_create=lambda _initial: self._todo("Tạo bản ghi (API-01)"),
+            on_page_create=self.create_page,
+            on_cell_edit=self.edit_cell,
+            on_column_resize=self.resize_column,
+            on_calculate_change=self.change_calculate,
         )
 
     @property
@@ -96,4 +99,59 @@ class MockSession:
         if view is not None:
             view.setdefault("view_config", {})["date_property_id"] = property_id
             props["view"] = dict(view)
+        self._render()
+
+    # ----- bản ghi / bảng (VIEW-02) -----
+    def _update_view_config(self, **changes: Any) -> None:
+        view = self._view(self.props["view"]["id"])
+        if view is not None:
+            view.setdefault("view_config", {}).update(changes)
+            self.props["view"] = dict(view)
+
+    def create_page(self, initial_values: dict[str, Any]) -> None:
+        pages = self.props["pages"]
+        prefix = self.props["database"].get("id_prefix", "TASK")
+        number = len(pages) + 1
+        pages.append({
+            "id": new_id(), "title": "Chưa đặt tên", "task_code": f"{prefix}-{number}", "parent_page_id": None,
+            "values": dict(initial_values),
+        })
+        self._render()
+
+    def edit_cell(self, page_id: str, property_id: str, value: dict[str, Any]) -> None:
+        page = next((p for p in self.props["pages"] if p["id"] == page_id), None)
+        prop = next((p for p in self.props["properties"] if p["id"] == property_id), None)
+        if page is None or prop is None:
+            return
+        if prop["type"] == "title":
+            page["title"] = value.get("text", "")
+        elif value:
+            page["values"][property_id] = value
+        else:
+            page["values"].pop(property_id, None)
+        self._render()
+
+    def resize_column(self, property_id: str, width: int) -> None:
+        view = self._view(self.props["view"]["id"])
+        entries = list((view or {}).get("view_config", {}).get("properties_visibility") or [])
+        for entry in entries:
+            if entry["property_id"] == property_id:
+                entry["width"] = width
+                break
+        else:
+            entries.append({"property_id": property_id, "visible": True, "width": width})
+        self._update_view_config(properties_visibility=entries)
+
+    def change_calculate(self, property_id: str, function: str) -> None:
+        view = self._view(self.props["view"]["id"])
+        if view is None:
+            return
+        config = dict(view.get("aggregate_config") or {})
+        if function:
+            config[property_id] = function
+        else:
+            config.pop(property_id, None)
+        view["aggregate_config"] = config
+        self.props["view"] = dict(view)
+        self.props.get("totals", {}).pop(property_id, None)  # để View tự tính lại từ dữ liệu
         self._render()

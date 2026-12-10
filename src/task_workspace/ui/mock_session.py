@@ -44,6 +44,8 @@ class MockSession:
             on_board_group_by_change=self.change_board_group,
             on_date_range_resize=self.resize_dates,
             on_linked_source_restore=self.restore_source,
+            on_subitem_create=self.create_subitem,
+            on_dependency_create=self.create_dependency,
         )
         self.trashed_databases = {"db-projects"}  # nguồn mất → khối Linked View hiện nút khôi phục (UC-02.2 E1)
         self.on_dashboard_render: Callable[[list[dict[str, Any]]], None] = lambda _blocks: None
@@ -232,3 +234,34 @@ class MockSession:
         self.trashed_databases.discard(database_id)
         self.bus.publish(Events.STATUS_MESSAGE, text="Đã khôi phục Database gốc (Mock Props).")
         self.on_dashboard_render(self.dashboard_blocks())
+
+    # ----- Sub-items / Dependencies (VIEW-06) -----
+    def create_subitem(self, parent_page_id: str) -> None:
+        self.create_page({})
+        child = self.props["pages"][-1]
+        child["parent_page_id"] = parent_page_id
+        child["title"] = "Việc con mới"
+        self._render()
+
+    def create_dependency(self, blocking_id: str, blocked_id: str) -> None:
+        """Giả lập Backend: từ chối nối vòng lặp (UC-04.2 E1) bằng thông báo, ngược lại thêm mũi tên."""
+        edges = [(d["blocking_page_id"], d["blocked_page_id"]) for d in self.props["dependencies"]]
+        if self._reaches(edges, blocked_id, blocking_id):
+            self.bus.publish(
+                Events.STATUS_MESSAGE, text="Không thể nối: liên kết này tạo vòng lặp phụ thuộc."
+            )
+            return
+        self.props["dependencies"].append({"blocking_page_id": blocking_id, "blocked_page_id": blocked_id})
+        self._render()
+
+    @staticmethod
+    def _reaches(edges: list[tuple[str, str]], start: str, goal: str) -> bool:
+        seen, stack = set(), [start]
+        while stack:
+            node = stack.pop()
+            if node == goal:
+                return True
+            if node not in seen:
+                seen.add(node)
+                stack.extend(b for a, b in edges if a == node)
+        return False

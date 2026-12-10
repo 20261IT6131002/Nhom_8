@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 
 import pytest
-from helpers_tk import Recorder
+from helpers_tk import Recorder, flatten
 
 from task_workspace.ui.mock_props import MOCK_VIEW_PROPS
 from task_workspace.ui.views.linked_view_embed import DashboardPage, LinkedViewEmbed
@@ -33,7 +33,7 @@ def test_embed_shows_name_arrow_and_source_without_copying_data(root):
     assert embed.arrow.cget("text") == "↗" and embed.arrow.winfo_manager() == "pack"
     assert "Tasks" in embed.source_label.cget("text")
     assert embed.inner is not None and embed.inner.layout_type == "list"
-    assert list(embed.inner.tree.get_children()) == ["t2", "t2a"]
+    assert flatten(embed.inner.tree) == ["t2", "t2a"]
 
 
 def test_arrow_can_be_hidden_by_view_config(root):
@@ -52,7 +52,7 @@ def test_two_embeds_of_same_database_with_different_filters_are_independent(root
     ])
     first, second = page.embeds
     assert first.inner.layout_type == "list" and second.inner.layout_type == "board"
-    assert list(first.inner.tree.get_children()) == ["t2", "t2a"]
+    assert flatten(first.inner.tree) == ["t2", "t2a"]
     assert set(second.inner._cards) == {"t1"}
     page.render([{"props": block_props("Chỉ một", "list", ["t1"])}])  # bớt khối: khối thừa bị gỡ
     assert len(page.embeds) == 1 and list(page.embeds[0].inner.tree.get_children()) == ["t1"]

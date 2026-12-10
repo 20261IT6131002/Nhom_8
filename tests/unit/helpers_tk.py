@@ -44,3 +44,12 @@ def drag(widget: tkinter.Misc, start: tuple[int, int], end: tuple[int, int], ste
         mouse(widget, "<B1-Motion>", start[0] + (end[0] - start[0]) * step // steps,
               start[1] + (end[1] - start[1]) * step // steps)
     mouse(widget, "<ButtonRelease-1>", *end)
+
+
+def flatten(tree, parent: str = "") -> list[str]:
+    """Mọi iid của Treeview theo thứ tự hiển thị (cha rồi tới các con), kể cả dòng đang thu gọn."""
+    rows: list[str] = []
+    for iid in tree.get_children(parent):
+        rows.append(iid)
+        rows.extend(flatten(tree, iid))
+    return rows

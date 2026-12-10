@@ -6,7 +6,7 @@ import copy
 import time
 
 import pytest
-from helpers_tk import Recorder, click, drag
+from helpers_tk import Recorder, click, drag, flatten
 
 from task_workspace.ui.mock_props import MOCK_VIEW_PROPS
 from task_workspace.ui.views.list_view import ListView
@@ -49,7 +49,7 @@ def heading(view, index):
 
 def test_table_shows_columns_and_rows_from_props(table):
     assert [heading(table, i) for i in range(4)] == ["Tên", "Trạng thái", "Hạn", "Giờ ước tính"]
-    assert list(table.tree.get_children()) == ["t1", "t2", "t2a"]
+    assert flatten(table.tree) == ["t1", "t2", "t2a"]  # t2a là Sub-item của t2
     assert table.tree.item("t2", "text") == "Dựng Board View"
     assert table.tree.item("t2", "values") == ("Đang làm", "06/12/2026 → 12/12/2026", "24")
 
@@ -253,7 +253,7 @@ def test_list_view_shows_one_compact_line_per_record(root):
     view = ListView(root)
     view.pack(fill="both", expand=True)
     view.render(make_props(view_config={"properties_visibility": [{"property_id": "p-hours", "visible": False}]}))
-    assert list(view.tree.get_children()) == ["t1", "t2", "t2a"]
+    assert flatten(view.tree) == ["t1", "t2", "t2a"]
     meta = view.tree.item("t2", "values")[0]
     assert "Trạng thái: Đang làm" in meta and "Hạn: 06/12/2026" in meta and "Giờ ước tính" not in meta
     view.new_button.invoke()

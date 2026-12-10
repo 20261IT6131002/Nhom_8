@@ -15,6 +15,8 @@ from ..utils.ids import new_id
 from .callbacks import ViewCallbacks
 from .events import EventBus, Events
 from .mock_props import MOCK_DATABASES, MOCK_PROPS_BY_DATABASE, ViewProps
+from .views.board_view import group_property
+from .views.value_format import choice_value, option_choices
 
 
 class MockSession:
@@ -38,6 +40,8 @@ class MockSession:
             on_cell_edit=self.edit_cell,
             on_column_resize=self.resize_column,
             on_calculate_change=self.change_calculate,
+            on_card_drop=self.move_card,
+            on_board_group_by_change=self.change_board_group,
         )
 
     @property
@@ -154,4 +158,30 @@ class MockSession:
         view["aggregate_config"] = config
         self.props["view"] = dict(view)
         self.props.get("totals", {}).pop(property_id, None)  # để View tự tính lại từ dữ liệu
+        self._render()
+
+    # ----- Board (VIEW-03) -----
+    def change_board_group(self, property_id: str) -> None:
+        self._update_view_config(board_group_by_property_id=property_id)
+        self._render()
+
+    def move_card(self, page_id: str, group_key: Any, before_page_id: str | None) -> None:
+        """Thả thẻ: đổi giá trị thuộc tính chia cột theo cột đích rồi đặt thẻ trước `before_page_id`."""
+        props = self.props
+        prop = group_property(props)
+        page = next((p for p in props["pages"] if p["id"] == page_id), None)
+        if prop is None or page is None:
+            return
+        if group_key is None:
+            page["values"].pop(prop["id"], None)
+        elif prop["type"] == "person":
+            page["values"][prop["id"]] = {"user_id": group_key}
+        else:
+            field = "group" if prop["type"] == "status" else "id"
+            option = next((o for o in option_choices(prop) if o[field] == group_key), None)
+            if option is not None:
+                page["values"][prop["id"]] = choice_value(prop, option)
+        props["pages"].remove(page)
+        index = next((i for i, p in enumerate(props["pages"]) if p["id"] == before_page_id), len(props["pages"]))
+        props["pages"].insert(index, page)
         self._render()

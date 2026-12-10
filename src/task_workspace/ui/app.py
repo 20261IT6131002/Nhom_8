@@ -18,6 +18,7 @@ from .events import EventBus, Events
 from .mock_session import MockSession
 from .theme import apply_theme
 from .views.database_screen import DatabaseScreen
+from .views.linked_view_embed import DashboardPage
 
 logger = logging.getLogger(__name__)
 
@@ -48,11 +49,20 @@ class TaskWorkspaceApp(tk.Tk):
         self.database_list.pack(fill="both", expand=True, pady=(8, 0))
         self.database_list.bind("<<ListboxSelect>>", self._on_database_clicked)
 
-        self.screen = DatabaseScreen(panes, self.session.callbacks)
+        ttk.Button(self.sidebar, text="Dashboard", command=self.show_dashboard).pack(fill="x", pady=(8, 0))
+
+        content = ttk.Frame(panes)
+        content.columnconfigure(0, weight=1)
+        content.rowconfigure(0, weight=1)
+        self.screen = DatabaseScreen(content, self.session.callbacks)
+        self.dashboard = DashboardPage(content, self.session.callbacks)
+        self.screen.grid(row=0, column=0, sticky="nsew")
+        self.dashboard.grid(row=0, column=0, sticky="nsew")
         panes.add(self.sidebar, weight=1)
-        panes.add(self.screen, weight=5)
+        panes.add(content, weight=5)
 
         self.session.on_render = self.screen.render
+        self.session.on_dashboard_render = self.dashboard.render
         self.ctx.bus.subscribe(Events.DATABASE_SELECTED, self._on_database_selected)
         self.ctx.bus.subscribe(Events.STATUS_MESSAGE, self._on_status_message)
         self.screen.render(self.session.props)
@@ -63,7 +73,13 @@ class TaskWorkspaceApp(tk.Tk):
             self.ctx.bus.publish(Events.DATABASE_SELECTED, database_id=self.session.databases[selection[0]]["id"])
 
     def _on_database_selected(self, database_id: str) -> None:
+        self.screen.tkraise()
         self.session.select_database(database_id)
+
+    def show_dashboard(self) -> None:
+        """Hiện trang Dashboard mẫu (các khối Linked View, VIEW-05)."""
+        self.dashboard.render(self.session.dashboard_blocks())
+        self.dashboard.tkraise()
 
     def _on_status_message(self, text: str) -> None:
         self.status.configure(text=text)

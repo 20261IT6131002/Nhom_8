@@ -103,11 +103,95 @@ class RollupCell(PropertyCell):
     type_name = "rollup"
 
 
+class CreatedTimeCell(PropertyCell):
+    """Thời điểm tạo bản ghi (chỉ đọc)."""
+
+    type_name = "created_time"
+
+    def __init__(
+        self,
+        parent,
+        definition: dict[str, Any],
+        value: dict[str, Any] | None = None,
+        on_change: ChangeHandler | None = None,
+        readonly: bool = True,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(parent, definition, value, on_change, readonly=True, **kwargs)
+
+    def render_value(self) -> None:
+        v = self.value or {}
+        text = v.get("created_time") or v.get("timestamp") or v.get("text") or v.get("start") or ""
+        self._label.configure(text=str(text))
+
+
+class LastEditedTimeCell(PropertyCell):
+    """Thời điểm chỉnh sửa gần nhất (chỉ đọc)."""
+
+    type_name = "last_edited_time"
+
+    def __init__(
+        self,
+        parent,
+        definition: dict[str, Any],
+        value: dict[str, Any] | None = None,
+        on_change: ChangeHandler | None = None,
+        readonly: bool = True,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(parent, definition, value, on_change, readonly=True, **kwargs)
+
+    def render_value(self) -> None:
+        v = self.value or {}
+        text = (
+            v.get("last_edited_time")
+            or v.get("edited_time")
+            or v.get("timestamp")
+            or v.get("text")
+            or ""
+        )
+        self._label.configure(text=str(text))
+
+class RelationCell(PropertyCell):
+    """Liên kết tới bản ghi/trang khác."""
+
+    type_name = "relation"
+
+    def render_value(self) -> None:
+        v = self.value or {}
+        text = v.get("label") or v.get("title") or v.get("text") or v.get("id") or ""
+        self._label.configure(text=str(text))
+
+
+DEFAULT_MOCK_USERS: list[dict[str, Any]] = [
+    {"id": "user-1", "name": "Minh"},
+    {"id": "user-2", "name": "Lan"},
+    {"id": "user-3", "name": "Nam"},
+]
+
+STATUS_GROUP_ORDER: tuple[str, ...] = ("todo", "in_progress", "complete")
+
+STATUS_GROUP_LABELS: dict[str, str] = {
+    "todo": "To-do",
+    "in_progress": "In Progress",
+    "complete": "Complete",
+}
+
 CELL_TYPES: dict[str, type[PropertyCell]] = {
     cls.type_name: cls
     for cls in (
-        TitleCell, StatusCell, SelectCell, MultiSelectCell, DateCell, PersonCell, NumberCell, CheckboxCell, IdCell,
+        TitleCell,
+        StatusCell,
+        SelectCell,
+        MultiSelectCell,
+        DateCell,
+        PersonCell,
+        NumberCell,
+        CheckboxCell,
+        IdCell,
         RollupCell,
+        CreatedTimeCell,
+        LastEditedTimeCell,
     )
 }
 
@@ -122,3 +206,4 @@ def create_cell(
     """Factory theo `definition["type"]`; kiểu chưa có component riêng dùng `PropertyCell` mặc định."""
     cls = CELL_TYPES.get(definition.get("type", "text"), PropertyCell)
     return cls(parent, definition, value, on_change, readonly)
+

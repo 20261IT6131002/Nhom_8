@@ -36,6 +36,7 @@ class ViewCallbacks:
     on_page_drop_group: Callable[[str, Any], None] = _noop  # (page_id, group_key) kéo dòng sang nhóm khác
     # --- Board (VIEW-03) ---
     on_card_drop: Callable[[str, Any, str | None], None] = _noop  # (page_id, new_group_key, before_page_id)
+    on_board_group_by_change: Callable[[str], None] = _noop  # (property_id) chọn thuộc tính chia cột Board
     # --- Timeline / Calendar (VIEW-04) ---
     on_date_range_resize: Callable[[str, str | None, str | None], None] = _noop  # (page_id, start_iso, end_iso)
     # (property_id) chọn trục thời gian; "" = Database chưa có cột Date → Backend tự tạo (UC-02.1 E1, API-03)

@@ -29,7 +29,8 @@ class ViewCallbacks:
     # --- Table / List (VIEW-02) ---
     on_cell_edit: Callable[[str, str, dict], None] = _noop  # (page_id, property_id, value_json)
     on_column_resize: Callable[[str, int], None] = _noop  # (property_id, width_px)
-    on_calculate_change: Callable[[str, str], None] = _noop  # (property_id, aggregate_fn) chân cột
+    # (property_id, aggregate_fn) chân cột; aggregate_fn = "" nghĩa là bỏ hàm đang chọn
+    on_calculate_change: Callable[[str, str], None] = _noop
     on_row_open: Callable[[str], None] = _noop  # (page_id) nút OPEN
     on_page_create: Callable[[dict], None] = _noop  # (initial_values) nút + New
     on_page_drop_group: Callable[[str, Any], None] = _noop  # (page_id, group_key) kéo dòng sang nhóm khác

@@ -42,6 +42,7 @@ class MockSession:
             on_calculate_change=self.change_calculate,
             on_card_drop=self.move_card,
             on_board_group_by_change=self.change_board_group,
+            on_date_range_resize=self.resize_dates,
         )
 
     @property
@@ -184,4 +185,16 @@ class MockSession:
         props["pages"].remove(page)
         index = next((i for i, p in enumerate(props["pages"]) if p["id"] == before_page_id), len(props["pages"]))
         props["pages"].insert(index, page)
+        self._render()
+
+    # ----- Timeline / Calendar (VIEW-04) -----
+    def resize_dates(self, page_id: str, start_iso: str | None, end_iso: str | None) -> None:
+        page = next((p for p in self.props["pages"] if p["id"] == page_id), None)
+        prop_id = (self.props["view"].get("view_config") or {}).get("date_property_id")
+        if page is None or not prop_id:
+            return
+        value = {"start": start_iso}
+        if end_iso and end_iso != start_iso:
+            value["end"] = end_iso
+        page["values"][prop_id] = value
         self._render()

@@ -41,6 +41,16 @@ repository giả vào service.
 - **TV-02/TV-03** làm việc với `ui/mock_props.py` (`ViewProps`) và `ui/callbacks.py` (`ViewCallbacks`): View chỉ vẽ dữ liệu
   nhận được và "bắn" callback, không biết Backend ra sao. Khi API sẵn sàng, `ui/app.py` thay Mock Props bằng
   `ctx.services.queries.run_view(...)` và nối callback vào service.
+  - `ui/mock_session.py` (`MockSession`) nối `ViewCallbacks` vào Mock Props để `python main.py` chạy được không cần MySQL
+    (chọn/tạo/đổi tên/kéo thả tab View, sửa ô, kéo thẻ Board, kéo giãn thanh Timeline, nối Dependency, Dashboard mẫu).
+    Khi API-03 xong, thay bằng callback gọi `ViewService`/`QueryEngine`; các View không đổi.
+  - Quy ước `ViewCallbacks` bổ sung trong quá trình làm VIEW-0x: `on_date_property_pick("")` = Database chưa có cột Date,
+    nhờ Backend tạo (UC-02.1 E1); `on_calculate_change(pid, "")` = bỏ hàm chân cột; `on_board_group_by_change(pid)` = đổi
+    thuộc tính chia cột Board. `props["views"][i]` mang thêm `view_config` của View đó.
+  - Bố cục `ui/views/`: `database_screen.py` (tab + toolbar + canvas) → `layouts.py` (bảng layout → lớp View) →
+    `table_view.py`/`list_view.py` (chung `record_tree.py`), `board_view.py`, `timeline_view.py`, `calendar_view.py`;
+    `linked_view_embed.py` dùng lại đúng các lớp View đó cho khối nhúng Dashboard. Hàm thuần (không cần Tk) ở
+    `value_format.py`, `dates.py`, và các hàm `compute_columns`, `dependency_path`… để test không cần màn hình.
 - **TV-04 → TV-05** qua `services/hooks.py`: TV-04 phát `Hooks.PAGE_ADDED`, `PROPERTY_EDITED`, `DATES_CHANGED`… sau khi ghi DB;
   mỗi engine của TV-05 có `attach()` để đăng ký. TV-04 không import engine của TV-05.
 - **TV-01** cung cấp schema + dữ liệu mẫu (`database/`) và lớp `db.Database` để mọi người chạy trên MySQL thật.

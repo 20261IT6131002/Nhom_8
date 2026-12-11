@@ -24,6 +24,8 @@ HEADER_H = 44
 LABEL_W = 230
 EDGE_PX = 7  # vùng bắt mép trái/phải của thanh để kéo giãn
 BAR_PAD = 5
+DOT_R = 5  # bán kính điểm nối tròn
+DOT_OFFSET = 10  # điểm nối nằm cách cạnh phải thanh (px) để không lẫn với vùng kéo giãn
 MARGIN_BEFORE_DAYS = 3
 MARGIN_AFTER_DAYS = 14
 MIN_SPAN_DAYS = 30
@@ -50,6 +52,28 @@ def hit_zone(x: float, left: float, right: float) -> str:
     if x >= right - edge:
         return "end"
     return "move"
+
+
+def dependency_path(
+    blocking: tuple[float, float, float, float], blocked: tuple[float, float, float, float], gap: float = 12
+) -> list[float]:
+    """Đường nối mũi tên từ cạnh phải thanh chặn tới cạnh trái thanh bị chặn: danh sách toạ độ phẳng x0, y0, x1, y1…
+
+    Thanh bị chặn nằm hẳn bên phải → đi ngang rồi gập xuống/lên một lần. Hai thanh chồng nhau về ngày → đi vòng:
+    ra phải, xuống rãnh giữa hai dòng, lùi qua trái thanh đích rồi mới vào cạnh trái (không cắt qua thân thanh).
+    """
+    x1, y1, x2, y2 = blocking
+    bx1, by1, _, by2 = blocked
+    start_y, end_y = (y1 + y2) / 2, (by1 + by2) / 2
+    out_x = x2 + gap
+    if bx1 >= out_x + gap:
+        mid_x = (x2 + bx1) / 2 if bx1 - x2 > 2 * gap else out_x
+        return [x2, start_y, mid_x, start_y, mid_x, end_y, bx1, end_y]
+    lane_y = (y2 + by1) / 2 if by1 >= y2 else (y1 + by2) / 2
+    if abs(by1 - y1) < 1:  # cùng một dòng: đi vòng dưới hai thanh
+        lane_y = y2 + 4
+    in_x = bx1 - gap
+    return [x2, start_y, out_x, start_y, out_x, lane_y, in_x, lane_y, in_x, end_y, bx1, end_y]
 
 
 class TimelineView(BaseLayoutView):
@@ -83,6 +107,7 @@ class TimelineView(BaseLayoutView):
         self._collapsed: set[Any] = set()
         self._group_hits: dict[int, Any] = {}
         self._drag: dict[str, Any] | None = None
+        self._link: dict[str, Any] | None = None  # đang kéo điểm nối để tạo Dependency
         self._first_render = True
         self._chart_width = 0
         self.chart.bind("<ButtonPress-1>", self._on_press)
@@ -157,8 +182,28 @@ class TimelineView(BaseLayoutView):
             if today_x > visible - 60:
                 self.chart.xview_moveto(max(today_x - 120, 0) / max(width, 1))
 
+    def dependencies_on(self) -> bool:
+        """Chỉ vẽ/cho nối Dependencies khi Database bật `dependencies_enabled` và View không tắt `show_dependencies`."""
+        enabled = bool(self.props.get("database", {}).get("dependencies_enabled"))
+        return enabled and (self.props.get("view", {}).get("view_config") or {}).get("show_dependencies") is not False
+
     def draw_extras(self, props: ViewProps) -> None:
-        """Chỗ VIEW-06 vẽ mũi tên Dependencies lên trên các thanh."""
+        self._draw_dependencies()
+
+    def _draw_dependencies(self) -> None:
+        """Vẽ lại mọi mũi tên Dependency theo vị trí thanh hiện tại (gọi lại khi thanh đang được kéo giãn)."""
+        self.chart.delete("dep")
+        if not self.dependencies_on():
+            return
+        for dep in self.props.get("dependencies", []):
+            blocking, blocked = self.bars.get(dep["blocking_page_id"]), self.bars.get(dep["blocked_page_id"])
+            if blocking is None or blocked is None:
+                continue
+            tag = f"dep:{dep['blocking_page_id']}:{dep['blocked_page_id']}"
+            self.chart.create_line(
+                *dependency_path(blocking, blocked), arrow="last", fill="#57606A", width=1.5, joinstyle="round",
+                tags=("dep", tag),
+            )
 
     def _build_rows(
         self, props: ViewProps, dated: list[tuple[dict[str, Any], date, date]]
@@ -198,7 +243,7 @@ class TimelineView(BaseLayoutView):
                                         fill="#57606A")
             if day.weekday() == 0 or day.day == 1:
                 self.chart.create_line(x, 0, x, height, fill=GRID)
-        if first.day != 1:
+        if first.day != 1 and (first + timedelta(days=4)).month == first.month:  # tránh đè nhãn tháng kế tiếp
             self.header.create_text(4, 12, text=f"{MONTH_NAMES[first.month]} {first.year}", anchor="w",
                                     font=("Segoe UI", 9, "bold"))
         today_x = self.x_of(self.today) + pad / 2
@@ -245,9 +290,32 @@ class TimelineView(BaseLayoutView):
     def _canvas_xy(self, event: tk.Event) -> tuple[float, float]:
         return self.chart.canvasx(event.x), self.chart.canvasy(event.y)
 
+    def dot_at(self, x: float, y: float) -> str | None:
+        """Bản ghi có điểm nối tròn (ngay ngoài cạnh phải thanh) tại (x, y); chỉ khi Dependencies đang bật."""
+        if not self.dependencies_on():
+            return None
+        for page_id, (_, y1, x2, y2) in self.bars.items():
+            if (x - (x2 + DOT_OFFSET)) ** 2 + (y - (y1 + y2) / 2) ** 2 <= (DOT_R + 3) ** 2:
+                return page_id
+        return None
+
+    def _show_dot(self, page_id: str | None) -> None:
+        self.chart.delete("dot")
+        if page_id is None or not self.dependencies_on() or page_id not in self.bars:
+            return
+        _, y1, x2, y2 = self.bars[page_id]
+        cx, cy = x2 + DOT_OFFSET, (y1 + y2) / 2
+        self.chart.create_oval(cx - DOT_R, cy - DOT_R, cx + DOT_R, cy + DOT_R, fill="#FFFFFF", outline="#0969DA",
+                               width=2, tags="dot")
+
     def _on_hover(self, event: tk.Event) -> None:
         x, y = self._canvas_xy(event)
         page_id = self.bar_at(x, y)
+        near_dot = self.dot_at(x, y)
+        self._show_dot(page_id or near_dot)
+        if near_dot is not None and page_id is None:
+            self.chart.configure(cursor="crosshair")
+            return
         if page_id is None:
             self.chart.configure(cursor="")
             return
@@ -256,6 +324,12 @@ class TimelineView(BaseLayoutView):
 
     def _on_press(self, event: tk.Event) -> None:
         x, y = self._canvas_xy(event)
+        source = self.dot_at(x, y)
+        if source is not None:  # bắt đầu kéo điểm nối: thanh `source` sẽ chặn (blocking) thanh được thả vào
+            _, y1, x2, y2 = self.bars[source]
+            self._drag = None
+            self._link = {"source": source, "from": (x2 + DOT_OFFSET, (y1 + y2) / 2), "target": None}
+            return
         page_id = self.bar_at(x, y)
         if page_id is None:
             self._drag = None
@@ -264,6 +338,9 @@ class TimelineView(BaseLayoutView):
         self._drag = {"id": page_id, "mode": hit_zone(x, left, right), "x": x, "delta": 0, "moved": False}
 
     def _on_motion(self, event: tk.Event) -> None:
+        if self._link is not None:
+            self._move_link(*self._canvas_xy(event))
+            return
         drag = self._drag
         if drag is None:
             return
@@ -273,7 +350,42 @@ class TimelineView(BaseLayoutView):
             drag["delta"], drag["moved"] = delta, True
             self._preview(drag["id"], drag["mode"], delta)
 
+    def _move_link(self, x: float, y: float) -> None:
+        link = self._link
+        if link is None:
+            return
+        self.chart.delete("link")
+        target = self.bar_at(x, y)
+        link["target"] = target if target != link["source"] else None
+        self.chart.create_line(*link["from"], x, y, arrow="last", fill="#0969DA", width=2, dash=(4, 3), tags="link")
+        self.chart.delete("link-target")
+        if link["target"] is not None:
+            bx1, by1, _, by2 = self.bars[link["target"]]
+            self.chart.create_rectangle(
+                bx1 - 2, by1 - 2, bx1 + 8, by2 + 2, outline="#0969DA", width=2, tags="link-target"
+            )
+
+    def _finish_link(self) -> None:
+        link, self._link = self._link, None
+        self.chart.delete("link", "link-target")
+        if link and link["target"] is not None:
+            self.create_dependency(link["source"], link["target"])
+
+    def create_dependency(self, blocking_page_id: str, blocked_page_id: str) -> bool:
+        """Phát `on_dependency_create(blocking, blocked)`; bỏ qua nối trùng hoặc nối với chính nó."""
+        if blocking_page_id == blocked_page_id:
+            return False
+        existing = {(d["blocking_page_id"], d["blocked_page_id"]) for d in self.props.get("dependencies", [])}
+        if (blocking_page_id, blocked_page_id) in existing:
+            return False
+        self.callbacks.on_dependency_create(blocking_page_id, blocked_page_id)
+        return True
+
     def _on_release(self, event: tk.Event) -> None:
+        if self._link is not None:
+            self._move_link(*self._canvas_xy(event))
+            self._finish_link()
+            return
         drag, self._drag = self._drag, None
         if drag is None:
             return
@@ -291,6 +403,7 @@ class TimelineView(BaseLayoutView):
         self.bars[page_id] = (self.x_of(new_start) + 2, y1, self.x_of(new_end) + self.day_px - 2, y2)
         page = next(p for p in self.props["pages"] if p["id"] == page_id)
         self._paint_bar(page_id, record_color(self.props, page), page.get("title", ""))
+        self._draw_dependencies()  # mũi tên bám theo thanh đang kéo
 
     def _restore(self, page_id: str) -> None:
         self._preview(page_id, "move", 0)

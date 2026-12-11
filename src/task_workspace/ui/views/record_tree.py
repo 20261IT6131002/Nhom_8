@@ -39,12 +39,19 @@ class RecordTree(BaseLayoutView):
         self.new_button.grid(row=3, column=0, sticky="w", padx=8, pady=6)
 
         self._collapsed_groups: set[str] = set()
+        self._expanded: dict[str, bool] = {}  # page_id -> đã xổ Sub-items chưa (mặc định: đã xổ)
         self._page_group: dict[str, Any] = {}  # page_id -> khoá nhóm
         self._group_keys: dict[str, Any] = {}  # iid nhóm -> khoá nhóm
         self._open_button = tk.Label(
             self.tree, text="OPEN", cursor="hand2", font=("Segoe UI", 8, "bold"), relief="solid", borderwidth=1,
             bg="#FFFFFF", fg="#0969DA",
         )
+        self._menu_button = tk.Label(
+            self.tree, text="▾", cursor="hand2", font=("Segoe UI", 8, "bold"), relief="solid", borderwidth=1,
+            bg="#FFFFFF", fg="#57606A",
+        )
+        self._menu_button.bind("<Button-1>", self._show_row_menu)
+        self.tree.bind("<Button-3>", self._on_context_menu, add="+")
         self._open_target: str | None = None
         self._drag: dict[str, Any] | None = None
 
@@ -104,10 +111,40 @@ class RecordTree(BaseLayoutView):
         self.tree.tag_configure("group", background="#F6F8FA", font=("Segoe UI", 9, "bold"))
         self.after_render(props)
 
+    def sub_items_on(self) -> bool:
+        """Có hiện cây Sub-items không: Database bật `sub_items_enabled` và View không tắt `show_sub_items`."""
+        enabled = bool(self.props.get("database", {}).get("sub_items_enabled"))
+        return enabled and (self.props.get("view", {}).get("view_config") or {}).get("show_sub_items") is not False
+
     def _insert_pages(self, parent: str, pages: list[dict[str, Any]], group_key: Any) -> None:
+        """Chèn bản ghi; Sub-items thì con nằm dưới cha (nhiều cấp), bản ghi mồ côi/vòng lặp hiện ở cấp trên cùng."""
+        ids = {p["id"] for p in pages}
+        children: dict[str, list[dict[str, Any]]] = {}
+        top: list[dict[str, Any]] = []
         for page in pages:
+            parent_id = page.get("parent_page_id")
+            if self.sub_items_on() and parent_id in ids and parent_id != page["id"]:
+                children.setdefault(parent_id, []).append(page)
+            else:
+                top.append(page)
+        placed: set[str] = set()
+
+        def add(parent_iid: str, page: dict[str, Any]) -> None:
+            placed.add(page["id"])
             self._page_group[page["id"]] = group_key
-            self.tree.insert(parent, "end", iid=page["id"], text=self.row_text(page), values=self.row_values(page))
+            iid = self.tree.insert(
+                parent_iid, "end", iid=page["id"], text=self.row_text(page), values=self.row_values(page),
+                open=self._expanded.get(page["id"], True),
+            )
+            for child in children.get(page["id"], []):
+                if child["id"] not in placed:  # chống vòng cha–con khép kín
+                    add(iid, child)
+
+        for page in top:
+            add(parent, page)
+        for page in pages:  # vòng cha–con khép kín (dữ liệu hỏng) không được làm mất bản ghi
+            if page["id"] not in placed:
+                add(parent, page)
 
     # ----- nút OPEN -----
     def _is_page_row(self, iid: str) -> bool:
@@ -121,17 +158,20 @@ class RecordTree(BaseLayoutView):
                 x, y, width, height = bbox
                 self._open_target = iid
                 self._open_button.place(x=x + width - 52, y=y + 1, width=48, height=max(height - 2, 14))
+                if self.sub_items_on():
+                    self._menu_button.place(x=x + width - 78, y=y + 1, width=22, height=max(height - 2, 14))
                 return
         self._hide_open()
 
     def _on_leave(self, event: tk.Event) -> None:
         # Con trỏ đi vào chính nút OPEN (con của tree) cũng sinh <Leave>: khi đó giữ nút lại để bấm được.
-        if self.winfo_containing(event.x_root, event.y_root) is not self._open_button:
+        if self.winfo_containing(event.x_root, event.y_root) not in (self._open_button, self._menu_button):
             self._hide_open()
 
     def _hide_open(self) -> None:
         self._open_target = None
         self._open_button.place_forget()
+        self._menu_button.place_forget()
 
     def _open_current(self) -> None:
         if self._open_target:
@@ -152,7 +192,32 @@ class RecordTree(BaseLayoutView):
             self.on_page_toggle(iid, expanded)
 
     def on_page_toggle(self, page_id: str, expanded: bool) -> None:
-        """Mở/đóng một dòng có Sub-items (VIEW-06)."""
+        """Xổ/thu Sub-items của một dòng: nhớ trạng thái qua các lần vẽ lại và phát `on_subitem_toggle`."""
+        self._expanded[page_id] = expanded
+        self.callbacks.on_subitem_toggle(page_id, expanded)
+
+    # ----- tạo Sub-item -----
+    def new_subitem(self, page_id: str) -> None:
+        self.callbacks.on_subitem_create(page_id)
+
+    def build_row_menu(self, page_id: str) -> tk.Menu:
+        """Menu của một dòng (nút ▾ cạnh tiêu đề / chuột phải): `+ New sub-item`."""
+        menu = tk.Menu(self, tearoff=False)
+        menu.add_command(label="+ New sub-item", command=lambda: self.new_subitem(page_id))
+        return menu
+
+    def _show_row_menu(self, event: tk.Event | None = None, page_id: str | None = None) -> None:
+        page_id = page_id or self._open_target
+        if not page_id or not self.sub_items_on():
+            return
+        x = event.x_root if event else self.winfo_pointerx()
+        y = event.y_root if event else self.winfo_pointery()
+        self.build_row_menu(page_id).tk_popup(x, y)
+
+    def _on_context_menu(self, event: tk.Event) -> None:
+        iid = self.tree.identify_row(event.y)
+        if self._is_page_row(iid):
+            self._show_row_menu(event, iid)
 
     # ----- kéo dòng sang nhóm khác (UC-03.2 A1) -----
     def _on_press(self, event: tk.Event) -> None:

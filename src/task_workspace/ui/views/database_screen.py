@@ -12,23 +12,10 @@ from typing import Any
 
 from ..callbacks import ViewCallbacks
 from ..mock_props import ViewProps
-from .board_view import BoardView
-from .calendar_view import CalendarView
 from .database_toolbar import DatabaseToolbar
 from .layout_base import BaseLayoutView
-from .list_view import ListView
-from .table_view import TableView
-from .timeline_view import TimelineView
+from .layouts import LAYOUTS, NEEDS_DATE_PROPERTY
 from .view_tabs import ViewTabBar
-
-LAYOUTS: dict[str, type[BaseLayoutView]] = {
-    "table": TableView,
-    "list": ListView,
-    "board": BoardView,
-    "timeline": TimelineView,
-    "calendar": CalendarView,
-}
-NEEDS_DATE_PROPERTY = frozenset({"timeline", "calendar"})
 
 
 class DatePropertyPrompt(ttk.Frame):

@@ -43,7 +43,10 @@ class MockSession:
             on_card_drop=self.move_card,
             on_board_group_by_change=self.change_board_group,
             on_date_range_resize=self.resize_dates,
+            on_linked_source_restore=self.restore_source,
         )
+        self.trashed_databases = {"db-projects"}  # nguồn mất → khối Linked View hiện nút khôi phục (UC-02.2 E1)
+        self.on_dashboard_render: Callable[[list[dict[str, Any]]], None] = lambda _blocks: None
 
     @property
     def props(self) -> ViewProps:
@@ -198,3 +201,34 @@ class MockSession:
             value["end"] = end_iso
         page["values"][prop_id] = value
         self._render()
+
+    # ----- Dashboard / Linked View (VIEW-05) -----
+    def dashboard_blocks(self) -> list[dict[str, Any]]:
+        """Các khối nhúng của Dashboard mẫu: cùng Database Tasks với bộ lọc khác nhau + một khối mất nguồn."""
+        tasks = self._props["db-tasks"]
+        projects = self._props["db-projects"]
+        me = {"property_id": "p-assignee", "op": "equals", "value": "$ME"}
+        due_today = {"property_id": "p-due", "op": "on_or_before", "value": "$TODAY"}
+
+        def block(base: ViewProps, name: str, layout: str, page_ids: list[str] | None, filter_config: dict[str, Any],
+                  **view_config: Any) -> dict[str, Any]:
+            props = copy.deepcopy(base)
+            props["pages"] = [p for p in props["pages"] if page_ids is None or p["id"] in page_ids]
+            props["groups"] = []
+            props["view"] = {"id": f"linked-{name}", "name": name, "layout_type": layout, "view_config": view_config,
+                             "filter_config": filter_config}
+            return {"props": props, "source_available": base["database"]["id"] not in self.trashed_databases}
+
+        return [
+            block(tasks, "Việc của tôi hôm nay", "list", ["t2", "t2a"],
+                  {"operator": "AND", "conditions": [me, due_today]}),
+            block(tasks, "Việc quá hạn", "board", ["t1"],
+                  {"operator": "AND", "conditions": [{"property_id": "p-due", "op": "before", "value": "$TODAY"}]},
+                  board_group_by_property_id="p-status"),
+            block(projects, "Dự án đang chạy", "table", None, {"operator": "AND", "conditions": []}),
+        ]
+
+    def restore_source(self, database_id: str) -> None:
+        self.trashed_databases.discard(database_id)
+        self.bus.publish(Events.STATUS_MESSAGE, text="Đã khôi phục Database gốc (Mock Props).")
+        self.on_dashboard_render(self.dashboard_blocks())

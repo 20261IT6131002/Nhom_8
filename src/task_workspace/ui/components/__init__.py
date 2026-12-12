@@ -21,6 +21,7 @@ from .property_cells import (
     TitleCell,
     create_cell,
 )
+from .schema_popover import SchemaPopover
 from .sort_group_popover import SortGroupPopover
 
 __all__ = [
@@ -39,6 +40,7 @@ __all__ = [
     "PropertyCell",
     "RelationCell",
     "RollupCell",
+    "SchemaPopover",
     "SelectCell",
     "SortGroupPopover",
     "StatusCell",

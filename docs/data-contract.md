@@ -28,6 +28,21 @@ Dataclass tương ứng ở `src/task_workspace/models/`. **Đổi định dạn
 - `relation`: `{"target_database_id", "two_way": bool, "reverse_property_id", "cardinality": "many_to_many"|"one_to_many"}`.
 - `rollup`: `{"relation_property_id", "target_property_id", "function": "count"|"percent_checked"|"percent_per_group"|"sum"|"earliest"|"latest", "group": "complete", "display": "number"|"bar"|"ring"}`.
 
+### 2.1 Giá trị mặc định của thuộc tính (TV-04 API-02)
+
+Giá trị mặc định được **ghi sẵn vào `property_values`** khi tạo Task và khi thêm thuộc tính vào Database đã có Task; việc thêm thuộc tính cùng các giá trị này nằm trong một transaction. Quy ước:
+
+| Kiểu | Giá trị mặc định |
+|---|---|
+| `title` | `{"text": ""}` (Title của Task sẽ ghi đè bằng tiêu đề trang) |
+| `status` | option đầu tiên trong nhóm `todo`, trừ khi config có `default_option_id` |
+| `select` | option có `default_option_id`, nếu không thì option đầu tiên; không có option thì để trống |
+| `text`, `url`, `number`, `checkbox` | Text/URL để trống nghĩa là không có hàng; Number là `{"number": 0}`; Checkbox là `{"checked": false}` |
+| `multi_select`, `person`, `date` | Giá trị để trống nghĩa là không có hàng `property_values` |
+| `id`, `created_time`, `last_edited_time`, `relation`, `rollup` | Không ghi `property_values`; giá trị do trigger hoặc service chuyên biệt cung cấp |
+
+Khi đổi kiểu `Select` sang `Status`, option được ghép theo label không phân biệt hoa thường. Các label không có option đích được lưu cùng `option_id` và label cũ với `group: null`, để người dùng còn đọc và khôi phục được nội dung; chúng chưa thuộc một nhóm Status cho tới khi được ánh xạ thủ công.
+
 ## 3. `database_views`
 
 - `view_config`: `{"properties_visibility": [{"property_id","visible","width"}], "date_property_id", "board_group_by_property_id", "card_properties": [...], "timeline_scale": "week"|"month", "calendar_mode": "month"|"week", "open_mode": "side_peek"|"center_peek"|"full_page", "show_sub_items", "show_dependencies", "show_source_arrow"}`.

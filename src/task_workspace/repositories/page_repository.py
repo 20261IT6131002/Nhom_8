@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime, time
-from math import isfinite
 from typing import Any
 
 from ..exceptions import NotFoundError, ValidationError
 from ..models import Page, PageWithValues, ViewQuery
 from ..utils.ids import new_id
+from ..utils.property_values import default_property_value, normalize_property_value
 from .base import BaseRepository
 
 
@@ -53,22 +53,28 @@ class PageRepository(BaseRepository):
                      page.page_kind, page.title, page.created_by),
                 )
                 cursor.execute(
-                    "SELECT id, type FROM property_definitions WHERE database_id = %s",
+                    "SELECT id, type, config FROM property_definitions WHERE database_id = %s",
                     (page.database_id,),
                 )
                 definition_rows = cursor.fetchall()
-                definitions = {row["id"]: row["type"] for row in definition_rows}
+                definitions = {row["id"]: (row["type"], self._decode(row["config"])) for row in definition_rows}
                 title_id = next((row["id"] for row in definition_rows if row["type"] == "title"), None)
                 if title_id is None:
                     raise ValidationError("Database phải có thuộc tính Title gốc.", "database_id")
-                prepared_values = dict(values)
-                if title_id and title_id not in prepared_values:
+                prepared_values = {
+                    prop_id: default
+                    for prop_id, (kind, config) in definitions.items()
+                    if (default := default_property_value(kind, config)) is not None
+                }
+                prepared_values.update(values)
+                if title_id not in values:
                     prepared_values[title_id] = {"text": page.title}
                 for property_id, raw in prepared_values.items():
                     if property_id not in definitions:
                         raise ValidationError("Thuộc tính không thuộc Database của Task.", "property_id")
-                    value = self.normalize_value(definitions[property_id], raw)
-                    self._write_value(cursor, page.id, property_id, definitions[property_id], value)
+                    kind = definitions[property_id][0]
+                    value = normalize_property_value(kind, raw)
+                    self._write_value(cursor, page.id, property_id, kind, value)
                     if property_id == title_id:
                         cursor.execute("UPDATE pages SET title = %s WHERE id = %s", (value["text"][:500], page.id))
             row = self._db.fetch_one("SELECT * FROM pages WHERE id = %s", (page.id,))
@@ -219,57 +225,7 @@ class PageRepository(BaseRepository):
     @classmethod
     def normalize_value(cls, kind: str, value: Any) -> dict[str, Any]:
         """Normalize user input to the JSON contract and validate its basic shape."""
-        if kind in {"title", "text", "url"}:
-            if isinstance(value, dict):
-                value = value.get("text", value.get("url", ""))
-            if not isinstance(value, str):
-                raise ValidationError("Giá trị phải là văn bản.", "value")
-            return {"text": value}
-        if kind == "number":
-            if isinstance(value, dict):
-                value = value.get("number")
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
-                raise ValidationError("Giá trị phải là số.", "value")
-            return {"number": value}
-        if kind == "checkbox":
-            if isinstance(value, dict):
-                value = value.get("checked")
-            if not isinstance(value, bool):
-                raise ValidationError("Giá trị phải là đúng/sai.", "value")
-            return {"checked": value}
-        if kind == "date":
-            if not isinstance(value, dict):
-                value = {"start": value}
-            start, end = value.get("start"), value.get("end")
-            cls._date_datetime(start)
-            cls._date_datetime(end)
-            normalized = {"start": cls._date_string(start), "end": cls._date_string(end)}
-            if "include_time" in value:
-                normalized["include_time"] = bool(value["include_time"])
-            return normalized
-        if kind in {"status", "select"}:
-            if not isinstance(value, dict) or not value.get("option_id"):
-                raise ValidationError("Giá trị cần có option_id.", "value")
-            return dict(value)
-        if kind == "multi_select":
-            if not isinstance(value, dict) or not isinstance(value.get("option_ids", []), list):
-                raise ValidationError("Giá trị cần có danh sách option_ids.", "value")
-            return {"option_ids": list(value.get("option_ids", []))}
-        if kind == "person":
-            if not isinstance(value, dict):
-                raise ValidationError("Giá trị Person phải là JSON object.", "value")
-            ids = value.get("user_ids")
-            if ids is None and value.get("user_id"):
-                ids = [value["user_id"]]
-            if not isinstance(ids, list):
-                raise ValidationError("Giá trị Person cần user_id hoặc user_ids.", "value")
-            result = {"user_ids": ids}
-            if ids:
-                result["user_id"] = value.get("user_id", ids[0])
-            return result
-        if kind in {"id", "created_time", "last_edited_time", "rollup", "relation"}:
-            raise ValidationError(f"Thuộc tính {kind} được quản lý tự động hoặc qua API chuyên biệt.", "value")
-        raise ValidationError("Kiểu thuộc tính không được hỗ trợ.", "value")
+        return normalize_property_value(kind, value)
 
     @staticmethod
     def _date_string(value: Any) -> str | None:

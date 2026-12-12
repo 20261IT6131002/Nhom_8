@@ -1,4 +1,3 @@
-
 """Các component UI thuần tuý & cửa sổ cấu hình — chủ sở hữu: TV-03."""
 
 from .block_editor import BlockEditor
@@ -44,4 +43,3 @@ __all__ = [
     "TitleCell",
     "create_cell",
 ]
-

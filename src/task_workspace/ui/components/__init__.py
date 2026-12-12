@@ -1,5 +1,7 @@
 """Các component UI thuần tuý & cửa sổ cấu hình — chủ sở hữu: TV-03."""
 
+from .block_editor import BlockEditor
+from .peek_window import PeekWindow
 from .property_cells import (
     CELL_TYPES,
     CheckboxCell,
@@ -20,6 +22,7 @@ from .property_cells import (
 )
 
 __all__ = [
+    "BlockEditor",
     "CELL_TYPES",
     "CheckboxCell",
     "CreatedTimeCell",
@@ -28,6 +31,7 @@ __all__ = [
     "LastEditedTimeCell",
     "MultiSelectCell",
     "NumberCell",
+    "PeekWindow",
     "PersonCell",
     "PropertyCell",
     "RelationCell",

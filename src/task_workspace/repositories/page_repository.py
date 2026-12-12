@@ -273,34 +273,48 @@ class PageRepository(BaseRepository):
         join_params: list[Any] = []
         joins = []
         order = []
+        prop_types: dict[str, str] = {}
+        if query.sorts:
+            prop_rows = self._run(lambda: self._db.fetch_all(
+                "SELECT id, type FROM property_definitions WHERE database_id = %s",
+                (query.database_id,),
+            ))
+            prop_types = {row["id"]: row["type"] for row in prop_rows}
         for index, rule in enumerate(query.sorts):
             alias = f"pv_sort_{index}"
-            joins.append(f"LEFT JOIN property_values {alias} ON {alias}.page_id = p.id AND {alias}.property_id = %s")
+            joins.append(
+                f"LEFT JOIN property_values {alias} ON {alias}.page_id = p.id AND {alias}.property_id = %s"
+            )
             join_params.append(rule.property_id)
             direction = str(rule.direction).lower()
             if direction not in {"asc", "desc"}:
                 raise ValidationError("Sort direction chỉ nhận asc hoặc desc.", "sort_config")
-            column = f"{alias}.val_text"
-            # Database schema is read once; only allowlisted generated columns enter SQL.
-            definition = self._run(lambda pid=rule.property_id: self._db.fetch_one(
-                "SELECT type FROM property_definitions WHERE id = %s AND database_id = %s",
-                (pid, query.database_id),
-            ))
-            if not definition:
+            kind = prop_types.get(rule.property_id)
+            if kind is None:
                 raise ValidationError("Sort tham chiếu thuộc tính không tồn tại.", "sort_config")
-            kind = definition["type"]
             column = {
-                "title": "p.title", "id": "p.task_code", "number": f"{alias}.val_number",
-                "checkbox": f"{alias}.val_bool", "date": f"{alias}.val_date_start",
-                "status": f"{alias}.val_option_id", "select": f"{alias}.val_option_id",
-                "person": f"{alias}.val_user_id", "text": f"{alias}.val_text",
-                "url": f"{alias}.val_text", "multi_select": f"{alias}.val_text",
+                "title": "p.title",
+                "id": "p.task_code",
+                "number": f"{alias}.val_number",
+                "checkbox": f"{alias}.val_bool",
+                "date": f"{alias}.val_date_start",
+                "status": f"{alias}.val_option_id",
+                "select": f"{alias}.val_option_id",
+                "person": f"{alias}.val_user_id",
+                "text": f"{alias}.val_text",
+                "url": f"{alias}.val_text",
+                "multi_select": f"{alias}.val_text",
+                "created_time": "p.created_at",
+                "last_edited_time": "p.updated_at",
             }.get(kind, f"{alias}.val_text")
-            order.append(f"({column} IS NULL OR {column} = '') ASC")
+            if kind in {"number", "checkbox", "date", "created_time", "last_edited_time"}:
+                order.append(f"({column} IS NULL) ASC")
+            else:
+                order.append(f"({column} IS NULL OR {column} = '') ASC")
             if kind == "status":
                 order.append(
                     f"CASE {alias}.val_status_group WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 "
-                    "WHEN 'complete' THEN 2 ELSE 3 END ASC"
+                    f"WHEN 'complete' THEN 2 ELSE 3 END {direction.upper()}"
                 )
             order.append(f"{column} {direction.upper()}")
         params: list[Any] = [*join_params, query.database_id]
@@ -308,20 +322,19 @@ class PageRepository(BaseRepository):
             where.append(compiled_filter.sql)
             params.extend(compiled_filter.params)
         sql = "SELECT p.* FROM pages p " + " ".join(joins) + " WHERE " + " AND ".join(where)
-        if order:
-            sql += " ORDER BY " + ", ".join(order) + ", p.sort_order, p.created_at, p.id"
-        else:
-            sql += " ORDER BY p.sort_order, p.created_at, p.id"
+        order_clause = ", ".join(order) + ", " if order else ""
+        sql += f" ORDER BY {order_clause}p.sort_order, p.created_at, p.id"
         rows = self._run(lambda: self._db.fetch_all(sql, tuple(params)))
-        result: list[PageWithValues] = []
-        for row in rows:
-            page = Page.from_row(row)
-            values = self._run(lambda page_id=page.id: self._db.fetch_all(
-                "SELECT property_id, value_json FROM property_values WHERE page_id = %s", (page_id,)
-            ))
-            decoded_values = {
-                value["property_id"]: self._decode(value["value_json"])
-                for value in values
-            }
-            result.append(PageWithValues(page, decoded_values))
-        return result
+        if not rows:
+            return []
+        pages = [Page.from_row(row) for row in rows]
+        page_ids = [page.id for page in pages]
+        placeholders = ", ".join(["%s"] * len(page_ids))
+        value_rows = self._run(lambda: self._db.fetch_all(
+            f"SELECT page_id, property_id, value_json FROM property_values WHERE page_id IN ({placeholders})",
+            tuple(page_ids),
+        ))
+        by_page: dict[str, dict[str, Any]] = {page.id: {} for page in pages}
+        for value in value_rows:
+            by_page[value["page_id"]][value["property_id"]] = self._decode(value["value_json"])
+        return [PageWithValues(page, by_page[page.id]) for page in pages]

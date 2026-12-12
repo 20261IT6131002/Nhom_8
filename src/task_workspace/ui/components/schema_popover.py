@@ -203,7 +203,7 @@ class _IdCombo(ttk.Combobox):
 
     def __init__(self, parent: tk.Misc, items: Sequence[tuple[str, str]], value: str | None = None, width: int = 26):
         self._pairs: list[tuple[str, str]] = list(items)
-        self._text = tk.StringVar()
+        self._text = tk.StringVar(master=parent)
         super().__init__(
             parent, textvariable=self._text, values=[label for _, label in self._pairs], width=width,
             state="readonly" if self._pairs else "normal",
@@ -248,7 +248,7 @@ class _OptionRows(ttk.Frame):
         color = color if color in OPTION_COLORS else "default"
         frame = ttk.Frame(self._list)
         frame.pack(fill="x", pady=1)
-        label_var, color_var = tk.StringVar(value=label), tk.StringVar(value=color)
+        label_var, color_var = tk.StringVar(master=frame, value=label), tk.StringVar(master=frame, value=color)
         swatch = tk.Label(frame, width=2, background=resolve_option_color(color))
         swatch.pack(side="left", padx=(0, 4))
         ttk.Entry(frame, textvariable=label_var, width=20).pack(side="left", padx=(0, 4))
@@ -355,7 +355,7 @@ class _IdEditor(_ConfigEditor):
 
     def __init__(self, parent: tk.Misc, config: dict[str, Any]) -> None:
         super().__init__(parent, config)
-        self.prefix_var = tk.StringVar(value=str(config.get("prefix", "TASK")))
+        self.prefix_var = tk.StringVar(master=self, value=str(config.get("prefix", "TASK")))
         ttk.Label(self, text="Tiền tố mã (vd. TASK → TASK-7)").pack(anchor="w")
         ttk.Entry(self, textvariable=self.prefix_var, width=12).pack(anchor="w", pady=(2, 0))
 
@@ -368,8 +368,8 @@ class _DateEditor(_ConfigEditor):
 
     def __init__(self, parent: tk.Misc, config: dict[str, Any]) -> None:
         super().__init__(parent, config)
-        self.end_var = tk.BooleanVar(value=bool(config.get("allow_end_date", True)))
-        self.time_var = tk.BooleanVar(value=bool(config.get("include_time", False)))
+        self.end_var = tk.BooleanVar(master=self, value=bool(config.get("allow_end_date", True)))
+        self.time_var = tk.BooleanVar(master=self, value=bool(config.get("include_time", False)))
         ttk.Checkbutton(self, text="Cho phép ngày kết thúc (End date)", variable=self.end_var).pack(anchor="w")
         ttk.Checkbutton(self, text="Hiển thị giờ cụ thể", variable=self.time_var).pack(anchor="w")
 
@@ -382,7 +382,7 @@ class _NumberEditor(_ConfigEditor):
 
     def __init__(self, parent: tk.Misc, config: dict[str, Any]) -> None:
         super().__init__(parent, config)
-        self.unit_var = tk.StringVar(value=str(config.get("unit") or ""))
+        self.unit_var = tk.StringVar(master=self, value=str(config.get("unit") or ""))
         ttk.Label(self, text="Đơn vị hiển thị (tuỳ chọn, vd. h, %, đ)").pack(anchor="w")
         ttk.Entry(self, textvariable=self.unit_var, width=12).pack(anchor="w", pady=(2, 0))
 
@@ -399,12 +399,12 @@ class _RelationEditor(_ConfigEditor):
         ttk.Label(self, text="Database đích" + ("" if databases else " (nhập id)")).pack(anchor="w")
         self.target = _IdCombo(self, databases, str(config.get("target_database_id") or ""))
         self.target.pack(anchor="w", pady=(2, 6))
-        self.two_way_var = tk.BooleanVar(value=bool(config.get("two_way", False)))
+        self.two_way_var = tk.BooleanVar(master=self, value=bool(config.get("two_way", False)))
         ttk.Checkbutton(self, text="Hai chiều (tạo cột đối ứng ở database đích)", variable=self.two_way_var).pack(
             anchor="w"
         )
         ttk.Label(self, text="Số lượng liên kết").pack(anchor="w", pady=(6, 0))
-        self.cardinality_var = tk.StringVar(value=str(config.get("cardinality") or "many_to_many"))
+        self.cardinality_var = tk.StringVar(master=self, value=str(config.get("cardinality") or "many_to_many"))
         ttk.Combobox(
             self, textvariable=self.cardinality_var, values=list(RELATION_CARDINALITIES), state="readonly", width=16
         ).pack(anchor="w", pady=(2, 0))
@@ -445,20 +445,20 @@ class _RollupEditor(_ConfigEditor):
         self.target = _IdCombo(self, [], str(config.get("target_property_id") or ""))
         self.target.pack(anchor="w", pady=(2, 6))
         ttk.Label(self, text="Hàm tổng hợp").pack(anchor="w")
-        self.function_var = tk.StringVar(value=str(config.get("function") or "count"))
+        self.function_var = tk.StringVar(master=self, value=str(config.get("function") or "count"))
         func = ttk.Combobox(
             self, textvariable=self.function_var, values=list(ROLLUP_FUNCTIONS), state="readonly", width=20
         )
         func.pack(anchor="w", pady=(2, 6))
         func.bind("<<ComboboxSelected>>", lambda _e: self._sync_group_state())
         ttk.Label(self, text="Nhóm Status (cho percent_per_group)").pack(anchor="w")
-        self.group_var = tk.StringVar(value=str(config.get("group") or "complete"))
+        self.group_var = tk.StringVar(master=self, value=str(config.get("group") or "complete"))
         self._group_combo = ttk.Combobox(
             self, textvariable=self.group_var, values=list(STATUS_GROUP_ORDER), state="readonly", width=16
         )
         self._group_combo.pack(anchor="w", pady=(2, 6))
         ttk.Label(self, text="Kiểu hiển thị").pack(anchor="w")
-        self.display_var = tk.StringVar(value=str(config.get("display") or "number"))
+        self.display_var = tk.StringVar(master=self, value=str(config.get("display") or "number"))
         ttk.Combobox(
             self, textvariable=self.display_var, values=list(ROLLUP_DISPLAYS), state="readonly", width=10
         ).pack(anchor="w", pady=(2, 0))
@@ -546,16 +546,16 @@ class SchemaPopover(ttk.Frame):
         self._ui_queue: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()
         self._poll_timer: str | None = None
 
-        self.status_var = tk.StringVar(value="")
-        self.name_var = tk.StringVar()
-        self.type_var = tk.StringVar()
+        self.status_var = tk.StringVar(master=self, value="")
+        self.name_var = tk.StringVar(master=self)
+        self.type_var = tk.StringVar(master=self)
         self.config_editor: _ConfigEditor | None = None
         self.config_frame: ttk.LabelFrame | None = None
         self._error_vars: dict[str, tk.StringVar] = {}
         self._btn_save: ttk.Button | None = None
         self._btn_delete: ttk.Button | None = None
         self._type_combo: ttk.Combobox | None = None
-        self._type_warning_var = tk.StringVar()
+        self._type_warning_var = tk.StringVar(master=self)
         self._original: dict[str, Any] | None = None
 
         self._build()
@@ -706,7 +706,7 @@ class SchemaPopover(ttk.Frame):
         ).pack(anchor="nw", pady=8)
 
     def _error_label(self, parent: tk.Misc, slot: str) -> ttk.Label:
-        var = tk.StringVar()
+        var = tk.StringVar(master=parent)
         self._error_vars[slot] = var
         return ttk.Label(parent, textvariable=var, foreground=ERROR_FG, wraplength=380, justify="left")
 

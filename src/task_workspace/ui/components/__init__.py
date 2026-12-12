@@ -1,6 +1,7 @@
 """Các component UI thuần tuý & cửa sổ cấu hình — chủ sở hữu: TV-03."""
 
 from .block_editor import BlockEditor
+from .filter_popover import FilterPopover
 from .peek_window import PeekWindow
 from .property_cells import (
     CELL_TYPES,
@@ -21,6 +22,7 @@ from .property_cells import (
     create_cell,
 )
 from .schema_popover import SchemaPopover
+from .sort_group_popover import SortGroupPopover
 
 __all__ = [
     "BlockEditor",
@@ -28,6 +30,7 @@ __all__ = [
     "CheckboxCell",
     "CreatedTimeCell",
     "DateCell",
+    "FilterPopover",
     "IdCell",
     "LastEditedTimeCell",
     "MultiSelectCell",
@@ -39,6 +42,7 @@ __all__ = [
     "RollupCell",
     "SchemaPopover",
     "SelectCell",
+    "SortGroupPopover",
     "StatusCell",
     "TitleCell",
     "create_cell",

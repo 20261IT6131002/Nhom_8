@@ -1,4 +1,4 @@
-"""Smoke test: mọi module import được, container dựng được và các hàm chưa làm ném đúng mã nhiệm vụ."""
+"""Smoke test: mọi module import được, container dựng được, TODOs giữ đúng mã nhiệm vụ."""
 
 import importlib
 import os
@@ -36,9 +36,7 @@ def test_build_container_does_not_touch_database(container):
     assert container.pages is not None and container.automations is not None
 
 
-def test_stubs_raise_their_task_code(container):
-    with pytest.raises(NotImplementedError, match="API-04"):
-        container.filters.supported_ops(None)
+def test_remaining_stub_raises_its_task_code(container):
     with pytest.raises(NotImplementedError, match="ENG-05"):
         container.automations.attach()
 

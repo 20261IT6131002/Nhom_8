@@ -58,8 +58,8 @@ class SortGroupPopover(ttk.Frame):
         self._props_by_id = {p["id"]: p for p in self.properties}
         self._sorts: list[SortRule] = list(sorts)
         self._group_id: str | None = group.property_id if group else NO_GROUP
-        self._hide_empty = tk.BooleanVar(value=bool(group and group.hide_empty_groups))
-        self.error_var = tk.StringVar(value="")
+        self._hide_empty = tk.BooleanVar(master=self, value=bool(group and group.hide_empty_groups))
+        self.error_var = tk.StringVar(master=self, value="")
         self._sort_rows: list[ttk.Frame] = []
         self._drag_from: int | None = None
         self._drag_to: int | None = None

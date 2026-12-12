@@ -226,7 +226,7 @@ class FilterPopover(ttk.Frame):
         self._members = [dict(m) for m in (members if members is not None else DEFAULT_MOCK_USERS)]
         self._props_by_id = {p["id"]: p for p in self.properties}
         self._state = tree_to_state(tree)
-        self.error_var = tk.StringVar(value="")
+        self.error_var = tk.StringVar(master=self, value="")
 
         self._body = ttk.Frame(self)
         self._body.pack(fill="both", expand=True)
@@ -519,7 +519,7 @@ class FilterPopover(ttk.Frame):
 
     def _entry(self, row: tk.Misc, rule: RuleState, width: int) -> None:
         text = rule.value if isinstance(rule.value, str) else _number_text(rule.value)
-        var = tk.StringVar(value=text)
+        var = tk.StringVar(master=row, value=text)
         var.trace_add("write", lambda *_a, r=rule, v=var: self.set_rule_value(r, v.get()))
         entry = ttk.Entry(row, textvariable=var, width=width)
         entry._var = var  # type: ignore[attr-defined]  # giữ tham chiếu: StringVar bị GC thì Tcl xoá biến

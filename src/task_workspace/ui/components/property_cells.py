@@ -705,10 +705,7 @@ class NumberCell(PropertyCell):
             return
         cfg = self.definition.get("config") or {}
         unit = str(cfg.get("unit") or "")
-        if isinstance(num, float) and num.is_integer():
-            text = str(int(num))
-        else:
-            text = str(num)
+        text = str(int(num)) if isinstance(num, float) and num.is_integer() else str(num)
         self._label.configure(text=f"{text} {unit}".strip())
 
     def set_number(self, raw_text: str) -> bool:

@@ -10,7 +10,7 @@ from ..utils.event_bus import EventBus
 
 
 class Hooks:
-    PAGE_ADDED = "page.added"  # page: Page, depth: int = 0
+    PAGE_ADDED = "page.added"  # page: Page, depth: int = 0, template_id: str | None = None
     PAGE_DELETED = "page.deleted"  # page_id: str, database_id: str
     # page_id, database_id, property_id: str; old: dict | None; new: dict; depth: int = 0
     PROPERTY_EDITED = "property.edited"

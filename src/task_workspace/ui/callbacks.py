@@ -29,15 +29,18 @@ class ViewCallbacks:
     # --- Table / List (VIEW-02) ---
     on_cell_edit: Callable[[str, str, dict], None] = _noop  # (page_id, property_id, value_json)
     on_column_resize: Callable[[str, int], None] = _noop  # (property_id, width_px)
-    on_calculate_change: Callable[[str, str], None] = _noop  # (property_id, aggregate_fn) chân cột
+    # (property_id, aggregate_fn) chân cột; aggregate_fn = "" nghĩa là bỏ hàm đang chọn
+    on_calculate_change: Callable[[str, str], None] = _noop
     on_row_open: Callable[[str], None] = _noop  # (page_id) nút OPEN
     on_page_create: Callable[[dict], None] = _noop  # (initial_values) nút + New
     on_page_drop_group: Callable[[str, Any], None] = _noop  # (page_id, group_key) kéo dòng sang nhóm khác
     # --- Board (VIEW-03) ---
     on_card_drop: Callable[[str, Any, str | None], None] = _noop  # (page_id, new_group_key, before_page_id)
+    on_board_group_by_change: Callable[[str], None] = _noop  # (property_id) chọn thuộc tính chia cột Board
     # --- Timeline / Calendar (VIEW-04) ---
     on_date_range_resize: Callable[[str, str | None, str | None], None] = _noop  # (page_id, start_iso, end_iso)
-    on_date_property_pick: Callable[[str], None] = _noop  # (property_id) chọn trục thời gian
+    # (property_id) chọn trục thời gian; "" = Database chưa có cột Date → Backend tự tạo (UC-02.1 E1, API-03)
+    on_date_property_pick: Callable[[str], None] = _noop
     # --- Sub-items / Dependencies (VIEW-06) ---
     on_subitem_toggle: Callable[[str, bool], None] = _noop  # (page_id, expanded)
     on_subitem_create: Callable[[str], None] = _noop  # (parent_page_id)

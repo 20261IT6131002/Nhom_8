@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Cài Tkinter (cần cho import)
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Unit test (xvfb cho test GUI)
+        run: xvfb-run -a pytest -m "not integration" --cov --cov-report=term-missing
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: task_workspace_test_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      TW_TEST_DB_HOST: 127.0.0.1
+      TW_TEST_DB_PORT: "3306"
+      TW_TEST_DB_USER: root
+      TW_TEST_DB_PASSWORD: root
+      TW_TEST_DB_NAME: task_workspace_test_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cài MySQL client & thư viện kiểm thử
+        run: |
+          sudo apt-get update && sudo apt-get install -y mysql-client
+          pip install -r requirements-dev.txt
+      - name: Kiểm thử nạp script SQL (01_schema idempotent + 02_seed + 03_verify)
+        run: |
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot < database/01_schema_mysql.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot < database/01_schema_mysql.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot < database/02_seed_data_mysql.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot < database/03_verify_queries_mysql.sql > /dev/null
+      - name: Integration test với MySQL 8.0
+        run: pytest -m integration
